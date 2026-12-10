@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "30f7cfad-d172-4c85-b644-2d038d92a4f8"
+      }
+    },
+    "android": {
+      "package": "com.abhinavbaral.voidpop"
+    }
+  }
+}
