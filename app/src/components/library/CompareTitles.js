@@ -13,7 +13,7 @@ import { useTheme } from "../../context/ThemeContext.js";
 
 const MAX = 5; // titles per side
 const SIDE = ["A", "B"];
-const KIND = { anime: "Anime", manga: "Manga", novel: "Novel", movie: "Movie", tv: "TV" };
+const KIND = { anime: "Anime", manga: "Manga", novel: "Novel" };
 const keyOf = (item) => `${item.segment}:${item.id}`;
 
 // one value: plain text, or { text, color } for a Void Verdict

@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ScrollView, View, Text, TextInput, Image, TouchableOpacity,
-  FlatList, StyleSheet, Modal, Pressable, ActivityIndicator,
+  FlatList, StyleSheet, Modal, Pressable, ActivityIndicator, Share,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TrailerPlayer from "../../components/title/TrailerPlayer";
@@ -26,7 +26,6 @@ import { completeEarlierSeasons, undoEarlierSeasons } from "@voidpop/shared/feat
 import { getCachedItem, cacheItem, openDetail, goBackOrHome } from "../../utils/nav";
 import { releaseLabel, formatCountdown, dayLabel, airTime, parseLocalDateTime } from "@voidpop/shared/lib/format";
 import { projectStale } from "@voidpop/shared/features/nextEpisode";
-import { KIND_LABEL } from "@voidpop/shared/features/entryLine";
 import { useNow } from "@voidpop/shared/lib/useNow";
 import { useSettings } from "@voidpop/shared/backend/SettingsContext";
 import { useIsWide } from "../../utils/layout";
@@ -36,7 +35,9 @@ import {
   getExcited, toggleExcited, getEntry, setProgress, setKnownAired, setManualNext, aniListCounting, noteAiring, totalFor, unitFor, airedFor, maxProgress, checkProgress,
   doneLabel, fillCompleted,
 } from "@voidpop/shared/backend/store";
-import { kindOf } from "@voidpop/shared/backend/store";
+import { fillKinds } from "@voidpop/shared/backend/store";
+import { originLabel, needsKinds, withKinds } from "@voidpop/shared/features/kinds";
+import { titleShare } from "@voidpop/shared/features/shareTitle";
 import { fetchAniListDetail, fetchAniListItem, fetchNextEpisodes } from "@voidpop/shared/api/anilist";
 import { readableAccent, withAlpha } from "@voidpop/shared/lib/color";
 import ReviewCard from "../../components/title/ReviewCard.js";
@@ -147,6 +148,7 @@ function DetailBody({ item, navigation }) {
   const [source, setSource] = useState(null); // anime: { label, items }
   const [cast, setCast] = useState({}); // { characters, staff, themes }
   const [episodes, setEpisodes] = useState([]); // anime: official episode list
+  const [kinds, setKinds] = useState(null); // { format, country } from AniList, for a saved copy that didn't know them
 
   const refresh = useCallback(async () => {
     await fillCompleted(item); // completed = all watched, once the count is known
@@ -170,7 +172,13 @@ function DetailBody({ item, navigation }) {
   useEffect(() => {
     let alive = true;
     fetchAniListDetail(item.segment, item.id)
-      .then((d) => { if (alive) { setTrailer(d.trailer); setRelated(d.related); setWatch(d.whereToWatch || []); setYoutube(d.whereToYouTube || []); setRead(d.whereToRead || null); setSource(d.source || null); setCast({ characters: d.characters || [], staff: d.staff || [], themes: d.themes || [] }); setEpisodes(d.episodes || []); } })
+      .then((d) => {
+        // a title saved before its country was known: label it now, and save it to the library for next time
+        if (alive && needsKinds(item) && d.kinds) {
+          setKinds(d.kinds);
+          fillKinds({ [`${item.segment}:${item.id}`]: d.kinds }).catch(() => {});
+        }
+        if (alive) { setTrailer(d.trailer); setRelated(d.related); setWatch(d.whereToWatch || []); setYoutube(d.whereToYouTube || []); setRead(d.whereToRead || null); setSource(d.source || null); setCast({ characters: d.characters || [], staff: d.staff || [], themes: d.themes || [] }); setEpisodes(d.episodes || []); } })
       .catch(() => {});
     if (item.segment === "anime") { // finished ones too: AniList may have a countdown now, and then what you entered goes
       fetchNextEpisodes([item.id], { verify: true }) // this one title is also checked against the other schedules
@@ -261,6 +269,12 @@ function DetailBody({ item, navigation }) {
             <Text style={styles.statusText}>{myReview ? "Edit review" : "Review it"}</Text>
           </TouchableOpacity>
         )}
+        {/* any title, as a link: the image cards need a countdown or a verdict. The website's link when
+            EXPO_PUBLIC_VOIDPOP_WEB is set, else AniList's */}
+        <TouchableOpacity accessibilityLabel={`Share ${item.title}`} style={styles.statusBtn}
+          onPress={() => { const s = titleShare(withKinds(item, kinds), process.env.EXPO_PUBLIC_VOIDPOP_WEB); Share.share({ title: s.title, message: s.message }).catch(() => {}); }}>
+          <Text style={styles.statusText}>Share</Text>
+        </TouchableOpacity>
       </View>
       {autoMarked.length > 0 && (
         <View style={styles.autoMarked}>
@@ -323,7 +337,7 @@ function DetailBody({ item, navigation }) {
               )}
             </TouchableOpacity>
             <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>{(KIND_LABEL[kindOf(item)] || "").toUpperCase()}</Text>
+              <Text style={styles.eyebrow}>{originLabel(withKinds(item, kinds)).toUpperCase()}</Text>
               <Text style={[styles.title, wide && styles.titleWide]}>{item.title}</Text>
               {!!creator && (
                 <Text style={styles.creator}>

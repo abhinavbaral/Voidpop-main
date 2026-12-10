@@ -2,15 +2,13 @@
 // Netflix's; the look is VoidPop's). Wide banner picture fading into the
 // page, the title, genres, two lines of story, and two buttons:
 // "My list" (adds it to Plan to Watch, or says where it already is) and Info.
-// It can be an anime, a movie or a TV series (never manga or a novel).
+// It is a trending anime (never manga or a novel).
 import { useCallback, useState } from "react";
 import { View, Text, Image, Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { useAuth } from "@voidpop/shared/backend/AuthContext";
-import { getStatus, setStatus, statusesFor, getCinemaEntry, setCinemaStatus } from "@voidpop/shared/backend/store";
-import { isCinema } from "@voidpop/shared/api/tmdb";
-import { isShelf } from "@voidpop/shared/features/shelfKinds";
+import { getStatus, setStatus, statusesFor } from "@voidpop/shared/backend/store";
 import { dayLabel, airTime, formatCountdown } from "@voidpop/shared/lib/format";
 import { useNow } from "@voidpop/shared/lib/useNow";
 import { useTheme } from "../../context/ThemeContext.js";
@@ -24,8 +22,7 @@ export default function Billboard({ item, onOpen }) {
   const now = useNow(60000);
   const read = useCallback(() => {
     if (!item) return;
-    // movies and TV live on their own shelf, anime in the library
-    (isCinema(item.segment) || isShelf(item.segment) ? getCinemaEntry(item.segment, item.id).then((e) => e?.status || null) : getStatus(user, item.segment, item.id)).then(setStat).catch(() => {});
+    getStatus(user, item.segment, item.id).then(setStat).catch(() => {});
   }, [user, item]);
   useFocusEffect(read);
   if (!item) return null;
@@ -34,17 +31,16 @@ export default function Billboard({ item, onOpen }) {
   const label = status ? statusesFor(item.segment).find((s) => s.key === status)?.label : null;
   const add = async () => {
     if (status) return onOpen(item);
-    if (isCinema(item.segment) || isShelf(item.segment)) await setCinemaStatus(item, "plan");
-    else await setStatus(user, item.segment, item, "plan");
+    await setStatus(user, item.segment, item, "plan");
     read();
   };
-  const kind = { movie: "Movie", tv: "Series", game: "Game", comic: "Comic", manga: "Manga", novel: "Novel" }[item.segment] || "Anime";
+  const kind = { manga: "Manga", novel: "Novel" }[item.segment] || "Anime";
   const airing = item.segment === "anime" && !item.finished ? "Airing" : null;
   const meta = [...(item.genres || []).slice(0, 3), airing].filter(Boolean).join("  ·  ");
-  // the next episode (anime), release (game) or issue (comic), when there is one still to come
-  const nextAt = item.nextEpisode?.airingAt || item.releaseAt || item.nextIssue?.airingAt;
+  // the next episode, when there is one still to come
+  const nextAt = item.nextEpisode?.airingAt;
   const nextLine = nextAt && nextAt * 1000 > now
-    ? `${item.nextEpisode ? `Episode ${item.nextEpisode.episode}` : item.releaseAt ? "Releases" : `Issue ${item.nextIssue.issue}`} · ${dayLabel(nextAt, now)}, ${airTime(nextAt, false)} · in ${formatCountdown(nextAt, now)}`
+    ? `Episode ${item.nextEpisode.episode} · ${dayLabel(nextAt, now)}, ${airTime(nextAt, false)} · in ${formatCountdown(nextAt, now)}`
     : null;
 
   return (

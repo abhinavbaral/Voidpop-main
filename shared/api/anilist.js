@@ -10,6 +10,8 @@ import { formatDateParts } from "../lib/format.js";
 import { airingPassedSince } from "../features/nextEpisode.js";
 import { settleNextEpisodes } from "./airingSources.js";
 import { cacheKey, cacheGet, cachePut, isDeviceOnline, noteSavedShown } from "./cache.js";
+import { createLimiter, AniListBusyError } from "./rateLimit.js";
+export { AniListBusyError } from "./rateLimit.js";
 export { onNetState, cacheClear, cacheSize, setDeviceOnline, isDeviceOnline } from "./cache.js";
 
 const URL = "https://graphql.anilist.co";
@@ -50,14 +52,16 @@ export const ANIME_ORIGINS = [
   { key: "JP", label: "Japanese Anime" },
   { key: "KR", label: "Korean Animation" },
   { key: "CN", label: "Chinese Donghua" },
+  { key: "TW", label: "Taiwanese Animation" },
 ];
 
-// light novels from Japan, web novels from Korea and China
+// light novels from Japan, web novels from Korea, China and Taiwan
 export const NOVEL_ORIGINS = [
   { key: "", label: "All" },
   { key: "JP", label: "Light novels" },
   { key: "KR", label: "Korean web novels" },
   { key: "CN", label: "Chinese web novels" },
+  { key: "TW", label: "Taiwanese web novels" },
 ];
 
 export const MANGA_ORIGINS = [
@@ -65,7 +69,7 @@ export const MANGA_ORIGINS = [
   { key: "JP", label: "Japanese Manga" },
   { key: "KR", label: "Korean Manhwa" },
   { key: "CN", label: "Chinese Manhua" },
-  { key: "US", label: "Comics" },
+  { key: "TW", label: "Taiwanese Manhua" },
 ];
 
 const stripHtml = (s) => (s || "").replace(/<[^>]+>/g, "").trim();
@@ -163,19 +167,25 @@ function normalize(m, segment) {
 //     ~30–90 requests a minute, and several screens ask the same things).
 //  2. The same request already on its way is shared, not sent twice.
 //  3. Offline (the device says so): saved answer straight away, no waiting.
-//  4. "Too many requests": wait as long as AniList asks (up to 15 s), try once more.
+//  4. Every request goes through the budget in rateLimit.js (AniList allows 30 a minute and answers "too many"
+//     with a one-minute timeout). Refused: nothing is sent until the timeout is over; a retry inside it can't work.
 //  5. Still failing: the last saved answer, quietly. Only a real lack of
 //     internet shows the Offline banner (see cache.js).
 // AniList's own errors (user not found, private list…) are real answers and
 // are passed through, not replaced by old data.
 const FRESH_MS = 3 * 60 * 1000;
 const inflight = new Map();
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let limiter = createLimiter();
 
-async function gql(query, variables, { save = true, token = null } = {}) {
+// Tests replace the budget (they send hundreds of requests to a fake AniList); the app and the site never call this.
+export function configureAniListLimit(opts) { limiter = createLimiter(opts); }
+
+// urgent: you are waiting for this one right now (search, a title you opened). It may use the last few requests
+// of the minute, and it fails fast with AniListBusyError instead of waiting long.
+async function gql(query, variables, { save = true, token = null, urgent = false } = {}) {
   const body = JSON.stringify({ query, variables });
   // signed-in requests (your own lists, changes) are never cached or shared
-  if (token) return request(body, null, false, token);
+  if (token) return request(body, null, false, token, true);
   const k = cacheKey(body);
   if (save) {
     const saved = await cacheGet(k);
@@ -192,16 +202,17 @@ async function gql(query, variables, { save = true, token = null } = {}) {
   }
   if (!isDeviceOnline()) throw new Error("You're offline, and this hasn't been saved yet.");
   if (inflight.has(k)) return inflight.get(k);
-  const p = request(body, k, save).finally(() => inflight.delete(k));
+  const p = request(body, k, save, null, urgent).finally(() => inflight.delete(k));
   inflight.set(k, p);
   return p;
 }
 
+// → { status, headers, json }. The 15-second limit covers reading the answer too, not only its first bytes.
 async function post(body, token) {
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = ctrl && setTimeout(() => ctrl.abort(), 15000);
   try {
-    return await fetch(URL, {
+    const res = await fetch(URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -211,6 +222,8 @@ async function post(body, token) {
       body,
       signal: ctrl?.signal,
     });
+    const json = res.status === 429 || res.status === 401 || res.status >= 500 ? null : await res.json();
+    return { status: res.status, headers: res.headers, json };
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -219,18 +232,15 @@ async function post(body, token) {
 // thrown when AniList rejects the sign-in (expired or revoked)
 export class AniListAuthError extends Error {}
 
-async function request(body, k, save, token = null) {
+async function request(body, k, save, token = null, urgent = false) {
   let json;
   try {
-    let res = await post(body, token);
-    if (res.status === 429) {
-      const wait = Math.min(Number(res.headers?.get?.("Retry-After")) || 5, 15);
-      await sleep(wait * 1000);
-      res = await post(body, token);
-    }
+    await limiter.take(urgent);
+    const res = await post(body, token);
+    if (res.status === 429) throw new AniListBusyError(limiter.refused(res.headers?.get?.("Retry-After")));
     if (res.status === 401) throw new AniListAuthError("Your AniList sign-in has expired. Sign in again.");
-    if (res.status >= 500 || res.status === 429) throw new Error(`The server is busy (${res.status}). Try again in a minute.`);
-    json = await res.json();
+    if (res.status >= 500) throw new Error(`The server is busy (${res.status}). Try again in a minute.`);
+    json = res.json;
   } catch (err) {
     if (err instanceof AniListAuthError) throw err;
     const saved = save ? await cacheGet(k) : null;
@@ -258,7 +268,7 @@ export async function fetchAniList(segment, opts = {}) {
   const kind = novel ? "manga" : segment;
   const {
     page = 1, sort = "popular", search = "", origin = "",
-    season = "", year = null, unreleasedOnly = false, perPage = 24, genre = "", tag = "",
+    season = "", year = null, unreleasedOnly = false, perPage = 24, genre = "", tag = "", urgent = false,
   } = opts;
 
   const args = ["type: $type", "isAdult: false", "sort: $sort"];
@@ -293,7 +303,7 @@ export async function fetchAniList(segment, opts = {}) {
     }
   }`;
 
-  const data = await gql(query, variables);
+  const data = await gql(query, variables, { urgent });
   return {
     items: data.Page.media.map((m) => normalize(m, kind)),
     hasMore: data.Page.pageInfo.hasNextPage,
@@ -532,7 +542,7 @@ export async function fetchAniListItem(segment, id) {
   }`;
   const data = await gql(query, {
     id: Number(id), type: segment === "anime" ? "ANIME" : "MANGA",
-  });
+  }, { urgent: true }); // a title you opened
   return data.Media ? normalize(data.Media, segment) : null;
 }
 
@@ -542,7 +552,7 @@ export async function fetchAniListDetail(segment, id) {
     Media(id: $id, type: $type) {
       trailer { id site }
       idMal siteUrl
-      countryOfOrigin
+      format countryOfOrigin
       source(version: 3)
       title { english romaji }
       tags { name rank category isMediaSpoiler isGeneralSpoiler }
@@ -568,7 +578,7 @@ export async function fetchAniListDetail(segment, id) {
   }`;
   const data = await gql(query, {
     id: Number(id), type: segment === "anime" ? "ANIME" : "MANGA",
-  });
+  }, { urgent: true }); // the page you are looking at
 
   const trailer =
     data.Media.trailer?.site === "youtube" ? data.Media.trailer.id : null;
@@ -589,6 +599,8 @@ export async function fetchAniListDetail(segment, id) {
   const read = segment === "manga" ? readingLinks(m.externalLinks, { title: m.title?.english || m.title?.romaji, country: m.countryOfOrigin }) : null;
   return {
     trailer, related,
+    // what it is, for a saved copy that didn't know yet (its sub-kind: Korean animation, Manhwa, Web novel…)
+    kinds: { format: m.format || null, country: m.countryOfOrigin || null },
     ...castAndCrew(m, segment),
     // anime: official episode list (title, thumbnail, link) from streaming services
     episodes: segment === "anime" ? episodeList(m.streamingEpisodes) : [],
@@ -644,17 +656,55 @@ export function episodeList(list) {
 
 // Search people (voice actors, directors, mangaka…) by name, most-favourited
 // first: [{ id, name, native, image, occupations }]
-export async function fetchPeople(search, perPage = 10) {
+export async function fetchPeople(search, perPage = 10, { urgent = false } = {}) {
   const query = `query ($search: String, $perPage: Int) {
     Page(perPage: $perPage) {
       staff(search: $search, sort: [SEARCH_MATCH, FAVOURITES_DESC]) { id name { full native } image { medium } primaryOccupations }
     }
   }`;
-  const data = await gql(query, { search, perPage });
-  return (Array.isArray(data.Page?.staff) ? data.Page.staff : []).filter(Boolean).map((p) => ({
-    id: p.id, name: p.name?.full || p.name?.native || "", native: p.name?.native || null,
-    image: p.image?.medium || null, occupations: Array.isArray(p.primaryOccupations) ? p.primaryOccupations : [],
-  }));
+  const data = await gql(query, { search, perPage }, { urgent });
+  return (Array.isArray(data.Page?.staff) ? data.Page.staff : []).filter(Boolean).map(personRow);
+}
+const personRow = (p) => ({
+  id: p.id, name: p.name?.full || p.name?.native || "", native: p.name?.native || null,
+  image: p.image?.medium || null, occupations: Array.isArray(p.primaryOccupations) ? p.primaryOccupations : [],
+});
+
+// The Search screen, as ONE request: anime, manga (manhwa, manhua), novels and people together, where four
+// separate requests used to use up AniList's 30-a-minute in a few keystrokes. kinds: which of the four to look
+// for. → { anime: [...], manga: [...], novel: [...], people: [...] } (an empty list for a kind not asked for).
+// Urgent: a busy AniList fails fast (AniListBusyError) instead of keeping the spinner up.
+// If AniList refuses the combined query itself (too complex), the kinds are asked for one by one.
+export const SEARCH_KINDS = ["anime", "manga", "novel", "people"];
+export async function searchAniList(search, { kinds = SEARCH_KINDS, perPage = 8 } = {}) {
+  const want = SEARCH_KINDS.filter((k) => kinds.includes(k));
+  const page = (alias, inner) => `${alias}: Page(perPage: $perPage) { ${inner} }`;
+  const media = (type, extra, kind) => `media(type: ${type}, search: $search, isAdult: false, sort: [SEARCH_MATCH]${extra}) { ${fieldsFor(kind)} }`;
+  const parts = {
+    anime: page("anime", media("ANIME", "", "anime")),
+    manga: page("manga", media("MANGA", ", format_not_in: [NOVEL]", "manga")),
+    novel: page("novel", media("MANGA", ", format_in: [NOVEL]", "manga")),
+    people: page("people", "staff(search: $search, sort: [SEARCH_MATCH, FAVOURITES_DESC]) { id name { full native } image { medium } primaryOccupations }"),
+  };
+  const out = { anime: [], manga: [], novel: [], people: [] };
+  if (!want.length) return out;
+  let data;
+  try {
+    data = await gql(`query ($search: String, $perPage: Int) { ${want.map((k) => parts[k]).join(" ")} }`, { search, perPage }, { urgent: true });
+  } catch (err) {
+    if (err instanceof AniListBusyError || !isDeviceOnline() || !/complex|max|limit|parse|syntax|unknown/i.test(err.message || "")) throw err;
+    // AniList wouldn't take them together: one at a time (still urgent, still within the budget)
+    const one = await Promise.all(want.map((k) => (k === "people"
+      ? fetchPeople(search, perPage, { urgent: true })
+      : fetchAniList(k, { search, perPage, urgent: true }).then((r) => r.items))));
+    want.forEach((k, i) => { out[k] = one[i]; });
+    return out;
+  }
+  for (const k of want) {
+    const list = Array.isArray(data[k]?.[k === "people" ? "staff" : "media"]) ? data[k][k === "people" ? "staff" : "media"] : [];
+    out[k] = k === "people" ? list.filter(Boolean).map(personRow) : list.map((m) => normalize(m, k === "anime" ? "anime" : "manga"));
+  }
+  return out;
 }
 
 // A voice actor's or staff member's page: who they are, and what they worked
@@ -743,7 +793,7 @@ export async function fetchDiscussions(id, perPage = 6) {
 // What an anime is adapted from. AniList gives a type (source: MANGA,
 // LIGHT_NOVEL, ORIGINAL…) and, usually, the actual entry as a "SOURCE"
 // relation. Manga, manhwa, manhua and light novels are all "MANGA" on AniList,
-// so they can be opened and tracked. Comics are listed before novels.
+// so they can be opened and tracked. Manga, manhwa and manhua are listed before novels.
 const SOURCE_KIND = {
   ORIGINAL: "Original", MANGA: "Manga", LIGHT_NOVEL: "Light novel", WEB_NOVEL: "Web novel", NOVEL: "Novel",
   VISUAL_NOVEL: "Visual novel", VIDEO_GAME: "Video game", GAME: "Game", COMIC: "Comic", DOUJINSHI: "Doujinshi",
@@ -768,13 +818,14 @@ export function sourceInfo(kind, edges) {
 
 // MAL id → AniList item, 50 at a time (for importing a MyAnimeList export).
 // Titles AniList doesn't know are simply missing from the result.
-export async function fetchByMalIds(segment, malIds) {
+// urgent: one title you tapped (a MAL search result), not an import
+export async function fetchByMalIds(segment, malIds, { urgent = false } = {}) {
   const query = `query ($ids: [Int], $type: MediaType) {
     Page(page: 1, perPage: 50) { media(idMal_in: $ids, type: $type) { idMal ${fieldsFor(segment)} } }
   }`;
   const out = {};
   for (let i = 0; i < malIds.length; i += 50) {
-    const data = await gql(query, { ids: malIds.slice(i, i + 50).map(Number), type: segment === "anime" ? "ANIME" : "MANGA" });
+    const data = await gql(query, { ids: malIds.slice(i, i + 50).map(Number), type: segment === "anime" ? "ANIME" : "MANGA" }, { urgent });
     data.Page.media.forEach((m) => { out[m.idMal] = normalize(m, segment); });
   }
   return out;

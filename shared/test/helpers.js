@@ -1,5 +1,10 @@
 // Test helpers: an in-memory storage adapter and a fake AniList server.
 import { setStorage } from "../backend/storage.js";
+import { configureAniListLimit } from "../api/anilist.js";
+
+// the fake AniList answers at once and has no 30-a-minute limit: tests aren't held to the real budget
+// (rateLimit.test.js tests the budget itself, with its own clock)
+configureAniListLimit({ perMinute: Infinity, reserve: 0 });
 
 // Plug an in-memory storage in before the store is imported. `seed` = initial keys.
 export function memoryStorage(seed = {}) {

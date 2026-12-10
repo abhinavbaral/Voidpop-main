@@ -1,0 +1,1 @@
+Finish anime/manga/novel refactor; search never gives up: AniList budget, one-request search, MyAnimeList fallback via Jikan, Voidmon 'VoidPop is searching'; easier Browse, remove logo picker, origin labels, novels on web, title share link, demo parity, voidpop:// links, Node 22 CI, cleanup

@@ -1,12 +1,12 @@
-// Mixing helpers for Explore: taking anime, manga, novels, movies and TV in turns, building a
-// "like this one" list that reaches across all five kinds, and picking the Billboard title.
+// Mixing helpers for Explore: taking anime, manga and novels in turns, building a
+// "like this one" list that reaches across the three kinds, and picking the Billboard title.
 //
 // Plain functions: no storage, no network, no screens. Every list is an array of items
 // ({ id, segment, title, genres, banner, … }); a missing list is the same as an empty one, because
-// movies and TV load a moment after anime and a tile must never break while it waits.
+// a tile must never break while a list is still loading.
 
 const keyOf = (it) => `${it.segment}:${it.id}`;
-const KINDS = ["anime", "manga", "novel", "movie", "tv"];
+const KINDS = ["anime", "manga", "novel"];
 
 // Takes one show from each list in turn (first of every list, then the second of every list, …) so no
 // kind floods the result. A show that is in more than one list is kept once. limit = how many to return.
@@ -34,11 +34,11 @@ export function interleave(lists, limit = Infinity) {
 
 const genresOf = (it) => new Set((it?.genres || []).map((g) => String(g).toLowerCase()));
 
-// "Peak like One Piece": the title's own recommendations, with a few anime, manga, novels, movies and
-// series that share its genres woven in (one after every `every` of its own), so the tile reaches past
+// "Peak like One Piece": the title's own recommendations, with a few anime, manga and novels
+// that share its genres woven in (one after every `every` of its own), so the tile reaches past
 // the title's own kind.
 //   source = the title the tile is "like", recs = its recommendations (raw, may be empty or missing),
-//   pools = { anime, manga, novel, movie, tv }: popular shows of each kind to draw the extras from.
+//   pools = { anime, manga, novel }: popular shows of each kind to draw the extras from.
 // Never contains the source itself or the same show twice. Without genres on the source there is
 // nothing to match on, so it is just the recommendations.
 export function likeMix(source, recs, pools = {}, { perKind = 2, every = 3 } = {}) {
@@ -69,13 +69,13 @@ export function likeMix(source, recs, pools = {}, { perKind = 2, every = 3 } = {
   return out;
 }
 
-// The Billboard at the top of Explore: a trending anime, movie or TV series, never manga or a novel.
+// The Billboard at the top of Explore: a trending anime, never manga or a novel.
 // It needs a wide banner picture and must already be out. The same seed always gives the same title; Explore
 // passes a new seed on every refresh. Returns null when nothing qualifies (the screen then falls back to
 // buildExplore's pick). known = optional Set of "segment:id" keys to leave out (your library, Excited).
 export function billboardPick(pools, seed = 0, known = new Set()) {
   if (!pools) return null;
   const ok = (it) => it && it.banner && !it.unreleased && !known.has(keyOf(it));
-  const list = interleave([pools.trA, pools.trMv, pools.trTv].map((l) => (l || []).filter(ok)), 12);
+  const list = interleave([pools.trA].map((l) => (l || []).filter(ok)), 12);
   return list.length ? list[(seed >>> 0) % list.length] : null;
 }

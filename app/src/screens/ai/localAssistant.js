@@ -1,15 +1,14 @@
-import { getLibraryAll, getReviews, getCinemaShelf } from "@voidpop/shared/backend/store";
+import { getLibraryAll, getReviews } from "@voidpop/shared/backend/store";
 import { collectEntries, localReply, buildModelPrompt } from "@voidpop/shared/features/voidAi";
 
 // What the assistant knows lives in shared/features/voidAi.js (tested there); this only loads your data for it.
-// Everything you track, of every kind: the Library (anime, manga, novels), the shelf (movies, TV) and your verdicts.
+// Everything you track: the Library (anime, manga, novels) and your verdicts.
 export async function loadEntries() {
-  const [library, reviews, shelf] = await Promise.all([
+  const [library, reviews] = await Promise.all([
     getLibraryAll().catch(() => ({})),
     getReviews().catch(() => []),
-    getCinemaShelf().catch(() => []),
   ]);
-  return collectEntries({ library, reviews, shelf });
+  return collectEntries({ library, reviews });
 }
 
 // The app can answer simple library-aware questions without network access or a model.

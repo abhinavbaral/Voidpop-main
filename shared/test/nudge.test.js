@@ -62,12 +62,12 @@ test("then 60, 90...; a verdict count that jumps past one asks once, at the late
   assert.equal(mem["voidpop:signin-asked:v1"], "90");    // remembered, so a restart doesn't ask again
 });
 
-test("movie and TV verdicts count too", async () => {
-  const film = (id) => ({ id, segment: "movie", title: `Film ${id}`, genres: [] });
-  const give = async (i) => { await s.setCinemaStatus(film(`f${i}`), "completed"); await s.saveCinemaReview(film(`f${i}`), { verdict: "peak", moods: [], comment: "" }); };
+test("manga and novel verdicts count too", async () => {
+  const book = (id) => ({ id, segment: "manga", title: `Book ${id}`, chapters: 10, finished: true });
+  const give = async (i) => { await s.setStatus(null, "manga", book(5000 + i), "completed"); await s.addReview(null, "manga", 5000 + i, { verdict: "peak", moods: [], comment: "" }); };
   for (let i = 0; i < 28; i++) await give(i);            // 91 + 28 = 119: still only the 90 milestone, already asked
   assert.equal(await c.nextSignInAsk(), null);
-  await give(28);                                        // the 120th verdict is a film
+  await give(28);                                        // the 120th verdict is a manga
   assert.deepEqual(await c.nextSignInAsk(), { milestone: 120, count: 120 });
   await c.markSignInAsked(120);
 });

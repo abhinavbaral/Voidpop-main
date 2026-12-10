@@ -10,7 +10,9 @@ eas build -p android --profile preview   # installable .apk (see eas.json)
 
 - `App.js`: thin root (providers + navigation container)
 - `src/navigation/`: the five tabs (Explore, Library, History, Schedule, More) and the stack for titles, search, welcome and the More pages
-- `src/bootstrap/init.js`: plugs the phone's `AsyncStorage` into the shared data layer, plus the optional TMDB key and VoidPop server address
+- `src/bootstrap/init.js`: plugs the phone's `AsyncStorage` into the shared data layer, plus the optional VoidPop server address
+- `EXPO_PUBLIC_VOIDPOP_WEB` (optional, in `app/.env`): the website's address, e.g. `https://voidpop.example`. A title shared
+  from the app then links to its page on the website; without it, the link goes to AniList
 - `src/screens/<area>/`, `src/components/<area>/`: React Native UI
 - `src/services/`: phone-only work (backups, alerts, calendar, background job)
 

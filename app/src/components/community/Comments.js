@@ -1,4 +1,4 @@
-// Comments on a title (anime, manga, movie or series). Replaces the old private note.
+// Comments on a title (anime, manga or novel). Replaces the old private note.
 // Shown only when a VoidPop server is set up. Signed out you can read; to write, reply or like,
 // you sign in (More → Account).
 import { useState } from "react";

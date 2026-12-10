@@ -7,7 +7,7 @@ import { memoryStorage } from "./helpers.js";
 import { openDb } from "../../server/src/db.js";
 import { createApp } from "../../server/src/app.js";
 
-const mem = memoryStorage();
+memoryStorage(); // an empty library in memory for the whole file
 const c = await import("../api/community.js");
 const s = await import("../backend/store.js");
 
@@ -20,25 +20,25 @@ before(async () => {
 after(() => server.close());
 
 const show = (id) => ({ id, segment: "anime", title: `Show ${id}`, image: "https://img.example/a.jpg", episodes: 12, finished: true });
-const film = (id) => ({ id, segment: "movie", title: `Film ${id}`, genres: [] });
+const book = (id) => ({ id, segment: "manga", title: `Book ${id}`, chapters: 10, finished: true });
 const titles = async () => Object.keys(await s.getLibraryAll()).sort();
 
-// a guest with a real library: two finished anime with verdicts, one on the watchlist, one film with a verdict
+// a guest with a real library: two finished anime with verdicts, one on the watchlist, one manga with a verdict
 async function guestLibrary() {
   await s.setStatus(null, "anime", show(1), "completed");
   await s.addReview(null, "anime", 1, { verdict: "peak", moods: [], comment: "" });
   await s.setStatus(null, "anime", show(2), "dropped");
   await s.addReview(null, "anime", 2, { verdict: "voidit", moods: [], comment: "" });
   await s.setStatus(null, "anime", show(3), "plan");
-  await s.setCinemaStatus(film("m1"), "completed");
-  await s.saveCinemaReview(film("m1"), { verdict: "divein", moods: [], comment: "" });
+  await s.setStatus(null, "manga", book(1001), "completed");
+  await s.addReview(null, "manga", 1001, { verdict: "divein", moods: [], comment: "" });
 }
 
 test("signing in does not touch the guest's library; it just isn't uploaded yet", async () => {
   await c.chooseGuest();
   await guestLibrary();
   const before = await titles();
-  assert.deepEqual(before, ["anime:1", "anime:2", "anime:3", "movie:m1"]);
+  assert.deepEqual(before, ["anime:1", "anime:2", "anime:3", "manga:1001"]);
   assert.equal(await c.localTitleCount(), 4);
 
   await c.register({ email: "guest@x.com", username: "was_guest", password: "password123" });
@@ -50,10 +50,10 @@ test("signing in does not touch the guest's library; it just isn't uploaded yet"
 
 test("combine: uploads the library and shares the verdicts that count (not the watchlist)", async () => {
   const r = await c.combineWithAccount();
-  assert.deepEqual([r.fromAccount, r.verdicts], [0, 3]);          // two anime + the film; "plan" doesn't count
+  assert.deepEqual([r.fromAccount, r.verdicts], [0, 3]);          // two anime + the manga; "plan" doesn't count
   assert.equal((await c.fetchTitleVerdicts("anime", "1")).counts.peak, 1);
   assert.equal((await c.fetchTitleVerdicts("anime", "2")).counts.voidit, 1);
-  assert.equal((await c.fetchTitleVerdicts("movie", "m1")).counts.divein, 1);
+  assert.equal((await c.fetchTitleVerdicts("manga", "1001")).counts.divein, 1);
   assert.equal((await c.fetchTitleVerdicts("anime", "3")).total, 0);
   await s.clearData();                                            // a new phone: restore brings it all back
   assert.equal(await c.pullBackup(), true);
@@ -65,15 +65,15 @@ test("a second phone with its own guest library: Back up is refused, Combine kee
   await s.clearData();
   await s.setStatus(null, "anime", show(10), "completed");
   await s.addReview(null, "anime", 10, { verdict: "divein", moods: [], comment: "" });
-  await s.setCinemaStatus(film("m2"), "plan");
+  await s.setStatus(null, "manga", book(1002), "plan");
   await c.login({ identifier: "was_guest", password: "password123" });
-  assert.deepEqual(await titles(), ["anime:10", "movie:m2"]);     // still there after signing in
+  assert.deepEqual(await titles(), ["anime:10", "manga:1002"]);     // still there after signing in
 
   await assert.rejects(() => c.pushBackup(), (e) => e.status === 409); // overwriting the account is refused
 
   const r = await c.combineWithAccount();
   assert.equal(r.fromAccount, 4);                                 // the account's four came in
-  assert.deepEqual(await titles(), ["anime:1", "anime:10", "anime:2", "anime:3", "movie:m1", "movie:m2"]); // both phones' titles
+  assert.deepEqual(await titles(), ["anime:1", "anime:10", "anime:2", "anime:3", "manga:1001", "manga:1002"]); // both phones' titles
   assert.equal((await c.fetchTitleVerdicts("anime", "10")).counts.divein, 1);
   assert.equal((await c.fetchTitleVerdicts("anime", "1")).total, 1); // not counted twice
 

@@ -1,6 +1,6 @@
-// YOUR LIBRARY — the VoidPop logo, "Library" and a search icon on top; the kinds as chips (Anime, Manga, Novels, Movies, TV,
-// Games, Comics); a totals strip; then one tab per status that has titles (Watching, Completed, Plan to Watch…) over a grid of
-// covers, each with a progress bar and where you are (Ep 7/12 · in 5d, 23 h 30 m played, Issue 12/48).
+// YOUR LIBRARY — the VoidPop logo, "Library" and a search icon on top; the kinds as chips (Anime, Manga, Novels);
+// a totals strip; then one tab per status that has titles (Watching, Completed, Plan to Watch…) over a grid of
+// covers, each with a progress bar and where you are (Ep 7/12 · in 5d, Ch 120/300).
 //   - The search icon searches your titles in the chosen kind, across every status.
 // Saved on this phone. Airing anime get a fresh next-episode countdown when this opens.
 
@@ -11,6 +11,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "@voidpop/shared/backend/AuthContext";
 import { getLibrary, getLibraryAll, statusesFor, LIBRARY_KINDS as KINDS, kindOf, kindsMissing, fillKinds, noteAiring } from "@voidpop/shared/backend/store";
 import { playlistEntries, searchEntries } from "@voidpop/shared/features/playlists";
+import { subkindCounts, filterSubkind } from "@voidpop/shared/features/kinds";
 import { libraryStats } from "@voidpop/shared/features/summaries";
 import { fetchNextEpisodes, fetchKinds } from "@voidpop/shared/api/anilist";
 import { useNow } from "@voidpop/shared/lib/useNow";
@@ -24,6 +25,9 @@ import LibraryTile from "../../components/library/LibraryTile.js";
 import StatStrip from "../../components/library/StatStrip.js";
 import { VoidmonEmpty } from "../../components/brand/Voidmon.js";
 
+// titles already looked up this session: one AniList no longer has (or has no country for) isn't asked again on every visit
+const kindsAsked = new Set();
+
 export default function LibraryScreen({ navigation }) {
   const { C } = useTheme();
   const styles = makeStyles(C);
@@ -33,6 +37,7 @@ export default function LibraryScreen({ navigation }) {
   const tile = Math.floor((width - 28 - 14 * (columns - 1)) / columns);
   const { user } = useAuth();
   const [kind, setKind] = useState("anime");
+  const [sub, setSub] = useState(""); // a sub-kind ("jp", "manhwa", "wn"…), or "" for all
   const [entries, setEntries] = useState([]);
   const [tab, setTab] = useState(null); // the status shown; null = the first one that has titles
   const [searching, setSearching] = useState(false);
@@ -52,11 +57,14 @@ export default function LibraryScreen({ navigation }) {
         const airing = lib.filter((e) => e.item.segment === "anime" && !e.item.finished && e.status !== "completed");
         const fresh = await fetchNextEpisodes(airing.map((e) => e.item.id)).catch(() => ({}));
         if (alive && (await noteAiring(fresh))) reload();
-        // manga saved without a format: look it up once so novels move to Novels
-        const missing = await kindsMissing();
+        // titles saved without a format or country: look them up once, so novels move to Novels and each title
+        // gets its origin chip (Japan / Korea…, manga / manhwa / manhua, LN / WN)
+        // one batch (50 titles, one request) per visit: AniList allows 30 requests a minute, and Explore needs them
+        const missing = (await kindsMissing()).filter((k) => !kindsAsked.has(k)).slice(0, 50);
         if (alive && missing.length) {
-          const found = await fetchKinds(missing.map((k) => k.split(":")[1])).catch(() => ({}));
-          if (alive && (await fillKinds(found))) reload();
+          const found = await fetchKinds(missing.map((k) => k.split(":")[1])).catch(() => null); // offline: try again next time
+          if (found) missing.forEach((k) => kindsAsked.add(k));
+          if (alive && found && (await fillKinds(found))) reload();
         }
       })();
       return () => { alive = false; };
@@ -64,7 +72,11 @@ export default function LibraryScreen({ navigation }) {
   );
 
   const current = KINDS.find((k) => k.key === kind);
-  const kindEntries = useMemo(() => entries.filter((e) => kindOf(e.item) === kind), [entries, kind]);
+  const kindAll = useMemo(() => entries.filter((e) => kindOf(e.item) === kind), [entries, kind]);
+  // where the titles come from: Japan / Korea / China / Taiwan for anime, manga / manhwa / manhua, light / web novels
+  const subs = useMemo(() => subkindCounts(kindAll, kind), [kindAll, kind]);
+  const subActive = subs.some((s) => s.key === sub) ? sub : "";
+  const kindEntries = useMemo(() => filterSubkind(kindAll, kind, subActive), [kindAll, kind, subActive]);
   // one tab per status that has titles, in the usual status order
   const tabs = useMemo(() => statusesFor(current.segment).map((s) => ({ ...s, count: playlistEntries(kindEntries, s.key).length })).filter((t) => t.count > 0), [kindEntries, current.segment]);
   const activeTab = tabs.find((t) => t.key === tab)?.key || tabs[0]?.key || null;
@@ -89,7 +101,10 @@ export default function LibraryScreen({ navigation }) {
       </View>
 
       <View style={{ paddingHorizontal: 14 }}>
-        <Chips options={KINDS.map((k) => ({ key: k.key, label: k.label }))} value={kind} onChange={(k) => { setKind(k); setTab(null); setQuery(""); }} />
+        <Chips options={KINDS.map((k) => ({ key: k.key, label: k.label }))} value={kind} onChange={(k) => { setKind(k); setSub(""); setTab(null); setQuery(""); }} />
+        {subs.length > 1 && (
+          <Chips options={[{ key: "", label: "All" }, ...subs.map((s) => ({ key: s.key, label: `${s.label} ${s.count}` }))]} value={subActive} onChange={(k) => { setSub(k); setTab(null); }} />
+        )}
       </View>
 
       {searching && (
@@ -128,7 +143,7 @@ export default function LibraryScreen({ navigation }) {
             contentContainerStyle={{ paddingBottom: 30, paddingTop: 14 }}
             renderItem={({ item: entry }) => <LibraryTile entry={entry} width={tile} now={now} onPress={() => openDetail(navigation, entry.item)} />}
             ListEmptyComponent={
-              <VoidmonEmpty pose="peeking" text={`Your ${current.label} library is empty. Add a title from Explore${current.segment === "movie" || current.segment === "tv" || current.segment === "game" || current.segment === "comic" ? "" : " or Search"}.`} />
+              <VoidmonEmpty pose="peeking" text={`Your ${current.label} library is empty. Add a title from Explore or Search.`} />
             }
           />
         </>

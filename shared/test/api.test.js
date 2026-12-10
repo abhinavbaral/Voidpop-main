@@ -27,7 +27,7 @@ test("cover pool: trending covers, entries without a cover skipped, trimmed to t
   assert.deepEqual(pool, [{ id: 1, uri: "u1", color: "#fff" }, { id: 3, uri: "u3", color: null }]);
 });
 
-test("source line: comics before novels, labels by country and format", () => {
+test("source line: manga before novels, labels by country and format", () => {
   const edge = (id, format, country) => ({ relationType: "SOURCE", node: { ...media(id), type: "MANGA", format, countryOfOrigin: country } });
   const s = a.sourceInfo("WEB_NOVEL", [edge(1, "NOVEL", "KR"), edge(2, "MANGA", "KR"), { relationType: "SEQUEL", node: { type: "ANIME" } }]);
   assert.deepEqual(s.items.map((i) => [i.kindLabel, i.novel]), [["Manhwa", false], ["Web novel", true]]);

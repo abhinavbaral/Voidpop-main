@@ -27,7 +27,7 @@ import { createHash, randomInt } from "node:crypto";
 import { hashPassword, checkPassword, makeTokens } from "./auth.js";
 import { makeVerifier, OidcError, GOOGLE, APPLE } from "./oidc.js";
 
-export const SEGMENTS = ["anime", "manga", "novel", "movie", "tv"];
+export const SEGMENTS = ["anime", "manga", "novel"];
 export const VERDICT_KEYS = ["peak", "divein", "onetime", "voidit"];
 // a verdict counts in the community split only when the person finished or dropped it
 // ("rewatching" is a finished title being watched again, so it still counts)

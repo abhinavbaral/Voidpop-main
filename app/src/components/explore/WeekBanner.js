@@ -1,5 +1,5 @@
 // FILE: app/src/components/explore/WeekBanner.js — the pink banner between Explore's rows: how many releases land for your list
-// in the next 7 days (episodes, games, issues) and which one is first. Hidden when nothing is coming.
+// in the next 7 days (episodes) and which one is first. Hidden when nothing is coming.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Text, Pressable, StyleSheet } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";

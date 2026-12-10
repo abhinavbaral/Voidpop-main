@@ -1,5 +1,5 @@
 // FILE: app/src/components/explore/ContinueStrip.js — Explore's "Continue" strip: what you're in the middle of, across every kind
-// (anime with the next-episode countdown, games with time played, comics and manga with where you are), each with a progress bar.
+// (anime with the next-episode countdown, manga and novels with where you are), each with a progress bar.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { View, Text, ScrollView, Pressable, StyleSheet } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";

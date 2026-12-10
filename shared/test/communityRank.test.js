@@ -29,21 +29,21 @@ test("Most loved needs 99% Peak or Dive In; Best out there needs 70% Peak and ne
 });
 
 test("Popular in town: 70%+ not Void It, the most-voted first", () => {
-  const r = rankCommunity([t("movie", 1, 50, 0, 0, 50), t("movie", 2, 10, 10, 10, 30), t("movie", 3, 90, 10, 0, 0), t("movie", 4, 30, 30, 20, 20), t("movie", 5, 40, 40, 0, 0)]);
+  const r = rankCommunity([t("anime", 1, 50, 0, 0, 50), t("anime", 2, 10, 10, 10, 30), t("anime", 3, 90, 10, 0, 0), t("anime", 4, 30, 30, 20, 20), t("anime", 5, 40, 40, 0, 0)]);
   // 1 and 2 are half Void It, so out; 3 and 4 (100 votes each) beat 5 (80 votes); 3 is the friendlier of 3 and 4
-  assert.deepEqual(ids(r.popular), ["movie:3", "movie:4", "movie:5"]);
+  assert.deepEqual(ids(r.popular), ["anime:3", "anime:4", "anime:5"]);
 });
 
 test("a title needs MIN_VERDICTS counted verdicts: 19 unanimous votes still don't count", () => {
-  const r = rankCommunity([t("tv", 1, 19), t("tv", 2, 20)]);
-  assert.deepEqual(ids(r.loved), ["tv:2"]);
-  assert.deepEqual(ids(rankCommunity([t("tv", 1, 3)], { min: 3 }).loved), ["tv:1"]); // lowered for tests
+  const r = rankCommunity([t("manga", 1, 19), t("manga", 2, 20)]);
+  assert.deepEqual(ids(r.loved), ["manga:2"]);
+  assert.deepEqual(ids(rankCommunity([t("manga", 1, 3)], { min: 3 }).loved), ["manga:1"]); // lowered for tests
 });
 
 test("every row mixes the kinds in turn; titles with no name or no id are skipped", () => {
-  const list = [t("anime", 1, 40), t("anime", 2, 30), t("manga", 3, 25), t("novel", 4, 24), t("movie", 5, 22), t("tv", 6, 21), { ...t("tv", 7, 50), title: "" }, { segment: "tv", title: "x", counts: { peak: 50 } }];
+  const list = [t("anime", 1, 40), t("anime", 2, 30), t("manga", 3, 25), t("novel", 4, 24), t("anime", 5, 22), t("manga", 6, 21), { ...t("manga", 7, 50), title: "" }, { segment: "manga", title: "x", counts: { peak: 50 } }];
   const r = rankCommunity(list);
-  assert.deepEqual(ids(r.loved), ["anime:1", "manga:3", "novel:4", "movie:5", "tv:6", "anime:2"]);
+  assert.deepEqual(ids(r.loved), ["anime:1", "manga:3", "novel:4", "anime:2", "manga:6", "anime:5"]);
   assert.equal(r.loved[0].imageSmall, "/1.jpg");
   assert.deepEqual(rankCommunity([]), { best: [], popular: [], loved: [] });
   assert.deepEqual(rankCommunity(undefined), { best: [], popular: [], loved: [] });

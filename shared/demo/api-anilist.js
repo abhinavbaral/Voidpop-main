@@ -4,7 +4,14 @@
 import { CATALOG, findItem, toAppItem } from "./catalog.js";
 import { CRUNCHYROLL_AOTY } from "../features/awards.js";
 import { readingLinks } from "../features/readLinks.js";
-export { SORTS, SEASONS, GENRES, ANIME_ORIGINS, MANGA_ORIGINS, NOVEL_ORIGINS, labelOrder } from "../api/anilist.js";
+// …and the pure helpers (no network), so code that imports them still works in the demo build
+export {
+  SORTS, SEASONS, GENRES, ANIME_ORIGINS, MANGA_ORIGINS, NOVEL_ORIGINS, SEASON_FORMATS, SEARCH_KINDS, labelOrder,
+  episodeList, otherLinks, sourceInfo, sourceKindLabel, watchLinks, AniListBusyError,
+} from "../api/anilist.js";
+import { SEARCH_KINDS } from "../api/anilist.js";
+// the demo makes no real requests, so it has no budget to set
+export const configureAniListLimit = () => {};
 import { labelOrder } from "../api/anilist.js";
 // the demo is always "online"; these keep the same exports as the real module
 export const onNetState = (fn) => { fn({ offline: false, since: null }); return () => {}; };
@@ -14,6 +21,19 @@ export const cacheSize = async () => 0;
 export const setDeviceOnline = () => {};
 
 const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+
+// The names AniList knows for genres and tags. null = not loaded, so Browse trusts each filter's first name
+// (and the demo's fetchAniList maps the few tags it understands).
+export async function fetchFilterNames() { return { genres: null, tags: null }; }
+
+// the Search screen's one request: the demo answers each kind from the catalog
+export async function searchAniList(search, { kinds = SEARCH_KINDS, perPage = 8 } = {}) {
+  const out = { anime: [], manga: [], novel: [], people: [] };
+  await Promise.all(kinds.filter((k) => k in out).map(async (k) => {
+    out[k] = k === "people" ? await fetchPeople(search, perPage) : (await fetchAniList(k, { search, perPage })).items;
+  }));
+  return out;
+}
 // AniList's seasons: Winter = Jan–Mar, Spring = Apr–Jun, Summer = Jul–Sep, Fall = Oct–Dec
 const SEASON_OF_MONTH = (m) => ["winter", "spring", "summer", "fall"][Math.floor((m - 1) / 3)];
 
@@ -123,8 +143,9 @@ export async function fetchAniListDetail(segment, id) {
       { site: "MyAnimeList", url: `https://myanimelist.net/${segment}`, color: "#2e51a2", language: null },
     ],
   };
-  const whereToYouTube = segment === "anime" && it.id % 2 === 0 ? ["Muse Asia"] : [];
-  return { trailer: null, related, whereToWatch, whereToYouTube, whereToRead, source, characters, staff, themes, episodes, links }; // trailers can't be embedded in the demo
+  const whereToYouTube = segment === "anime" && it && it.id % 2 === 0 ? ["Muse Asia"] : [];
+  const kinds = { format: it?.format || null, country: it?.country || null };
+  return { trailer: null, related, kinds, whereToWatch, whereToYouTube, whereToRead, source, characters, staff, themes, episodes, links }; // trailers can't be embedded in the demo
 }
 
 // Every episode airing in the next `days` days: each airing demo title gets its

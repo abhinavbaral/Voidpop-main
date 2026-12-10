@@ -1,7 +1,7 @@
 {
   "name": "voidpop",
   "private": true,
-  "description": "VoidPop — anime & manga tracker with airing countdowns. Website (web/), mobile app (app/), backend (server/), shared logic (shared/). Accounts are optional; no keys needed.",
+  "description": "VoidPop — anime, manga and novel tracker with airing countdowns. Website (web/), mobile app (app/), backend (server/), shared logic (shared/). Accounts are optional; no keys needed.",
   "workspaces": [
     "app",
     "web",

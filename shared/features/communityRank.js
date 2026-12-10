@@ -10,7 +10,7 @@
 // number here is a share of verdicts.
 //
 // Plain functions: no network, no storage. api/community.js fetches the counts, this file ranks them.
-// Each row mixes anime, manga, novels, movies and TV (taken in turns, best first within each kind).
+// Each row mixes anime, manga and novels (taken in turns, best first within each kind).
 
 import { interleave } from "./exploreMix.js";
 import { MIN_VERDICTS } from "./verdictMeter.js";
@@ -18,7 +18,7 @@ import { MIN_VERDICTS } from "./verdictMeter.js";
 export const BEST_PEAK_PERCENT = 70;
 export const LOVED_PERCENT = 99;
 export const POPULAR_PERCENT = 70;
-const KINDS = ["anime", "manga", "novel", "movie", "tv"];
+const KINDS = ["anime", "manga", "novel"];
 
 // counts { peak, divein, onetime, voidit } → how many people and each share as a fraction (0..1)
 export function shares(counts) {

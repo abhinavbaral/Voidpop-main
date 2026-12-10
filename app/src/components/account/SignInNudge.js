@@ -5,7 +5,7 @@
 // The right moment: a moment after the verdict is saved (so its own popup has closed), and not while a new rank's
 // celebration is on screen. The first verdict is also your first rank, and two popups can't share the screen.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Modal, Pressable, Text, TouchableOpacity, View, StyleSheet } from "react-native";
+import { Modal, Pressable, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { nextSignInAsk, markSignInAsked } from "@voidpop/shared/api/community";
 import { checkRankUp, onDataChange } from "@voidpop/shared/backend/store";
 import { useTheme } from "../../context/ThemeContext.js";

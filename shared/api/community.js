@@ -7,7 +7,7 @@
 // The login token is kept in the same on-device storage as your library (backend/storage.js).
 
 import { readKey, writeKey, removeKey } from "../backend/storage.js";
-import { exportData, importData, mergeData, getLibrary, getLibraryAll, getReviews, getCinemaShelf } from "../backend/store.js";
+import { exportData, importData, mergeData, getLibrary, getLibraryAll, getReviews } from "../backend/store.js";
 
 const ACCOUNT_KEY = "voidpop:account:v1";
 const SYNC_KEY = "voidpop:sync-version:v1";
@@ -232,15 +232,12 @@ export async function localTitleCount() { return Object.keys(await getLibraryAll
 // Every verdict on this phone, whatever the status. The server counts only the ones on finished or dropped titles in the
 // split, but keeps the rest (they show as your chip on your comments and come back as "yours" on another phone).
 async function localVerdicts() {
-  const [library, reviews, shelf] = await Promise.all([getLibrary(), getReviews(), getCinemaShelf()]);
+  const [library, reviews] = await Promise.all([getLibrary(), getReviews()]);
   const out = [];
-  for (const r of reviews) { // anime, manga and novels: the verdict is separate from the library entry
+  for (const r of reviews) { // the verdict is separate from the library entry
     const e = library[`${r.segment}:${r.titleId}`];
     if (!e) continue;
     out.push({ segment: r.segment, id: String(r.titleId), verdict: r.verdict, status: e.status, moods: r.moods || [], title: e.item?.title, image: e.item?.imageSmall || e.item?.image });
-  }
-  for (const e of shelf) { // movies and TV keep it on the shelf entry
-    if (e.review) out.push({ segment: e.item.segment, id: String(e.item.id), verdict: e.review.verdict, status: e.status, moods: e.review.moods || [], title: e.item.title, image: e.item.imageSmall || e.item.image });
   }
   return out;
 }
@@ -272,15 +269,3 @@ export async function combineWithAccount() {
   return { fromAccount, verdicts, version };
 }
 
-/* ---------- keeping the community in step with your shelf ---------- */
-
-// After you change a movie/series on your shelf: share its verdict (with the new status, so
-// "Watchlist" stops counting) or take it back when there's no verdict any more.
-// `entry` is what getCinemaEntry() returns, or null when it's off your shelf.
-export async function syncCinemaVerdict(item, entry) {
-  if (!entry?.review) return dropVerdict(item.segment, item.id);
-  return pushVerdict(item.segment, item.id, {
-    verdict: entry.review.verdict, status: entry.status, moods: entry.review.moods,
-    title: item.title, image: item.imageSmall || item.image,
-  });
-}

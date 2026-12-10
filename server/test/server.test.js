@@ -86,7 +86,7 @@ test("community counts: only finished or dropped people count; one verdict per p
   const names = ["vote1", "vote2", "vote3", "vote4", "vote5"];
   const users = [];
   for (const n of names) users.push(await signUp(n));
-  const put = (u, verdict, status) => call("PUT", "/api/verdicts/tv/321", { token: u.token, body: { verdict, status, moods: ["Made me feel alive."], title: "Show" } });
+  const put = (u, verdict, status) => call("PUT", "/api/verdicts/manga/321", { token: u.token, body: { verdict, status, moods: ["Made me feel alive."], title: "Show" } });
   assert.equal((await put(users[0], "peak", "completed")).status, 200);
   await put(users[1], "peak", "watched");
   await put(users[2], "voidit", "dropped");
@@ -94,17 +94,17 @@ test("community counts: only finished or dropped people count; one verdict per p
   await put(users[4], "divein", "plan");                                    // hasn't seen it: doesn't count
   await put(users[0], "divein", "completed");                               // changed their mind: still one vote
 
-  const pub = await call("GET", "/api/titles/tv/321/verdicts");
+  const pub = await call("GET", "/api/titles/manga/321/verdicts");
   assert.deepEqual(pub.json, { total: 3, counts: { peak: 1, divein: 1, onetime: 0, voidit: 1 } });
-  assert.equal((await call("GET", "/api/titles/tv/321/verdicts", { token: users[3].token })).json.mine.verdict, "peak");
+  assert.equal((await call("GET", "/api/titles/manga/321/verdicts", { token: users[3].token })).json.mine.verdict, "peak");
 
-  await call("DELETE", "/api/verdicts/tv/321", { token: users[2].token });
-  assert.equal((await call("GET", "/api/titles/tv/321/verdicts")).json.total, 2);
+  await call("DELETE", "/api/verdicts/manga/321", { token: users[2].token });
+  assert.equal((await call("GET", "/api/titles/manga/321/verdicts")).json.total, 2);
 
-  const badOnes = [["PUT", "/api/verdicts/book/1", { verdict: "peak", status: "completed" }], ["PUT", "/api/verdicts/tv/1", { verdict: "great", status: "completed" }],
-    ["PUT", "/api/verdicts/tv/1", { verdict: "peak", status: "bored" }], ["PUT", "/api/verdicts/tv/a%20b", { verdict: "peak", status: "completed" }]];
+  const badOnes = [["PUT", "/api/verdicts/book/1", { verdict: "peak", status: "completed" }], ["PUT", "/api/verdicts/manga/1", { verdict: "great", status: "completed" }],
+    ["PUT", "/api/verdicts/manga/1", { verdict: "peak", status: "bored" }], ["PUT", "/api/verdicts/manga/a%20b", { verdict: "peak", status: "completed" }]];
   for (const [m, p, b] of badOnes) assert.equal((await call(m, p, { token: users[0].token, body: b })).status, 400);
-  assert.equal((await call("PUT", "/api/verdicts/tv/1", { body: { verdict: "peak", status: "completed" } })).status, 401);
+  assert.equal((await call("PUT", "/api/verdicts/manga/1", { body: { verdict: "peak", status: "completed" } })).status, 401);
 });
 
 test("rankings: titles with enough counted verdicts and their split; novels accepted; watching/plan not counted", async () => {
@@ -112,8 +112,8 @@ test("rankings: titles with enough counted verdicts and their split; novels acce
   for (let i = 0; i < 4; i++) people.push(await signUp(`rank_${i}`));
   const put = (u, seg, id, verdict, status, title) => call("PUT", `/api/verdicts/${seg}/${id}`, { token: u.token, body: { verdict, status, title, image: "http://img/" + id } });
   for (const [i, u] of people.entries()) await put(u, "novel", "n1", i === 3 ? "divein" : "peak", "completed", "Novel One");
-  await put(people[0], "movie", "m1", "peak", "completed", "Film One");
-  await put(people[1], "movie", "m1", "peak", "watching", "Film One"); // still watching: not counted
+  await put(people[0], "anime", "m1", "peak", "completed", "Show One");
+  await put(people[1], "anime", "m1", "peak", "watching", "Show One"); // still watching: not counted
   const all = (await call("GET", "/api/rankings?min=1")).json.titles;
   const novel = all.find((t) => t.segment === "novel" && t.id === "n1");
   assert.deepEqual(novel.counts, { peak: 3, divein: 1, onetime: 0, voidit: 0 });
@@ -128,28 +128,28 @@ test("rankings: titles with enough counted verdicts and their split; novels acce
 
 test("comments: post, reply, like, edit, delete, rules", async () => {
   const a = await signUp("cmt_a"), b = await signUp("cmt_b");
-  await call("PUT", "/api/verdicts/movie/55", { token: a.token, body: { verdict: "peak", status: "watched" } });
+  await call("PUT", "/api/verdicts/anime/55", { token: a.token, body: { verdict: "peak", status: "watched" } });
 
-  const c1 = (await call("POST", "/api/titles/movie/55/comments", { token: a.token, body: { body: "  Quiet and devastating.  " } })).json.comment;
+  const c1 = (await call("POST", "/api/titles/anime/55/comments", { token: a.token, body: { body: "  Quiet and devastating.  " } })).json.comment;
   assert.equal(c1.body, "Quiet and devastating.");
-  const reply = (await call("POST", "/api/titles/movie/55/comments", { token: b.token, body: { body: "Agreed!", parentId: c1.id } })).json.comment;
+  const reply = (await call("POST", "/api/titles/anime/55/comments", { token: b.token, body: { body: "Agreed!", parentId: c1.id } })).json.comment;
   assert.equal(reply.parentId, c1.id);
-  assert.equal((await call("POST", "/api/titles/movie/55/comments", { token: b.token, body: { body: "deeper", parentId: reply.id } })).status, 400);   // one level of replies
-  assert.equal((await call("POST", "/api/titles/movie/99/comments", { token: b.token, body: { body: "wrong title", parentId: c1.id } })).status, 400);
-  assert.equal((await call("POST", "/api/titles/movie/55/comments", { token: b.token, body: { body: "   " } })).status, 400);
-  assert.equal((await call("POST", "/api/titles/movie/55/comments", { token: b.token, body: { body: "x".repeat(1001) } })).status, 400);
-  assert.equal((await call("POST", "/api/titles/movie/55/comments", { body: { body: "hi" } })).status, 401);
+  assert.equal((await call("POST", "/api/titles/anime/55/comments", { token: b.token, body: { body: "deeper", parentId: reply.id } })).status, 400);   // one level of replies
+  assert.equal((await call("POST", "/api/titles/anime/99/comments", { token: b.token, body: { body: "wrong title", parentId: c1.id } })).status, 400);
+  assert.equal((await call("POST", "/api/titles/anime/55/comments", { token: b.token, body: { body: "   " } })).status, 400);
+  assert.equal((await call("POST", "/api/titles/anime/55/comments", { token: b.token, body: { body: "x".repeat(1001) } })).status, 400);
+  assert.equal((await call("POST", "/api/titles/anime/55/comments", { body: { body: "hi" } })).status, 401);
 
   assert.equal((await call("PUT", `/api/comments/${c1.id}/like`, { token: b.token })).status, 200);
   await call("PUT", `/api/comments/${c1.id}/like`, { token: b.token });                  // twice = once
-  let list = (await call("GET", "/api/titles/movie/55/comments", { token: b.token })).json;
+  let list = (await call("GET", "/api/titles/anime/55/comments", { token: b.token })).json;
   assert.equal(list.comments.length, 1);
   assert.deepEqual([list.comments[0].likes, list.comments[0].liked, list.comments[0].mine, list.comments[0].verdict, list.comments[0].author], [1, true, false, "peak", "cmt_a"]);
   assert.equal(list.comments[0].replies[0].body, "Agreed!");
-  assert.equal((await call("GET", "/api/titles/movie/55/comments")).json.comments[0].liked, false);   // signed out: no "liked"
+  assert.equal((await call("GET", "/api/titles/anime/55/comments")).json.comments[0].liked, false);   // signed out: no "liked"
 
   await call("DELETE", `/api/comments/${c1.id}/like`, { token: b.token });
-  assert.equal((await call("GET", "/api/titles/movie/55/comments")).json.comments[0].likes, 0);
+  assert.equal((await call("GET", "/api/titles/anime/55/comments")).json.comments[0].likes, 0);
 
   assert.equal((await call("PATCH", `/api/comments/${c1.id}`, { token: b.token, body: { body: "mine now" } })).status, 403);
   assert.equal((await call("DELETE", `/api/comments/${c1.id}`, { token: b.token })).status, 403);
@@ -158,10 +158,10 @@ test("comments: post, reply, like, edit, delete, rules", async () => {
 
   // deleting a comment that has replies keeps a blank tombstone for them; the text is gone
   await call("DELETE", `/api/comments/${c1.id}`, { token: a.token });
-  list = (await call("GET", "/api/titles/movie/55/comments")).json;
+  list = (await call("GET", "/api/titles/anime/55/comments")).json;
   assert.deepEqual([list.comments[0].deleted, list.comments[0].body, list.comments[0].replies.length], [true, "", 1]);
   await call("DELETE", `/api/comments/${reply.id}`, { token: b.token });
-  assert.equal((await call("GET", "/api/titles/movie/55/comments")).json.comments.length, 0);   // nothing left to show
+  assert.equal((await call("GET", "/api/titles/anime/55/comments")).json.comments.length, 0);   // nothing left to show
   assert.equal((await call("DELETE", `/api/comments/${reply.id}`, { token: b.token })).status, 404);
 });
 
@@ -193,12 +193,12 @@ test("cloud sync: save, read, and a second device can't silently overwrite", asy
 
 test("deleting an account removes its verdicts, comments and backup", async () => {
   const u = await signUp("leaver");
-  await call("PUT", "/api/verdicts/tv/777", { token: u.token, body: { verdict: "peak", status: "completed" } });
-  await call("POST", "/api/titles/tv/777/comments", { token: u.token, body: { body: "bye" } });
+  await call("PUT", "/api/verdicts/manga/777", { token: u.token, body: { verdict: "peak", status: "completed" } });
+  await call("POST", "/api/titles/manga/777/comments", { token: u.token, body: { body: "bye" } });
   await call("PUT", "/api/sync", { token: u.token, body: { data: "{}", baseVersion: 0 } });
   assert.equal((await call("DELETE", "/api/me", { token: u.token })).status, 200);
-  assert.equal((await call("GET", "/api/titles/tv/777/verdicts")).json.total, 0);
-  assert.equal((await call("GET", "/api/titles/tv/777/comments")).json.comments.length, 0);
+  assert.equal((await call("GET", "/api/titles/manga/777/verdicts")).json.total, 0);
+  assert.equal((await call("GET", "/api/titles/manga/777/comments")).json.comments.length, 0);
   assert.equal((await call("GET", "/api/me", { token: u.token })).status, 401);          // token for a deleted user is useless
 });
 
@@ -380,7 +380,7 @@ test("bulk verdicts: a guest's existing library is shared in one go; bad items a
   const u = await signUp("bulker");
   const items = [
     { segment: "anime", id: "bulk-1", verdict: "peak", status: "completed", moods: ["a"], title: "One", image: "https://img.example/1.jpg" },
-    { segment: "tv", id: "bulk-2", verdict: "voidit", status: "dropped", title: "Two" },
+    { segment: "manga", id: "bulk-2", verdict: "voidit", status: "dropped", title: "Two" },
     { segment: "anime", id: "bulk-3", verdict: "divein", status: "plan" },       // saved, but a Watchlist title doesn't count in the split
     { segment: "nope", id: "bulk-4", verdict: "peak", status: "completed" },     // unknown kind: skipped
     { segment: "anime", id: "bulk-5", verdict: "great", status: "completed" },   // unknown verdict: skipped
@@ -390,7 +390,7 @@ test("bulk verdicts: a guest's existing library is shared in one go; bad items a
   const r = await call("POST", "/api/verdicts/bulk", { token: u.token, body: { items } });
   assert.deepEqual([r.status, r.json.saved, r.json.skipped], [200, 3, 5]);
   assert.equal((await call("GET", "/api/titles/anime/bulk-1/verdicts")).json.counts.peak, 1);
-  assert.equal((await call("GET", "/api/titles/tv/bulk-2/verdicts")).json.counts.voidit, 1);
+  assert.equal((await call("GET", "/api/titles/manga/bulk-2/verdicts")).json.counts.voidit, 1);
   assert.equal((await call("GET", "/api/titles/anime/bulk-3/verdicts")).json.total, 0);
 
   await call("POST", "/api/verdicts/bulk", { token: u.token, body: { items } }); // sent again (a retry)

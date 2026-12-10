@@ -3,9 +3,9 @@
 // pull down to refresh, which rerolls every tile that can be rerolled).
 //
 // Fixed lists have no Reroll: Most loved, Best out there and Trending (rankings), Coming soon (soonest
-// first), the award winners (Anime of the Year, Oscars, Emmys), Jump back in and New seasons (your own
-// anime and TV). Popular in town shows one kind at a time (anime to start; you switch it with chips) and
-// Also watch this mixes only what you can watch: anime, movies and TV. Everything else mixes all five kinds.
+// first), the award winners (Anime of the Year), Jump back in and New seasons (your own anime).
+// Popular in town shows one kind at a time (anime to start; you switch it with chips). Everything else
+// mixes anime, manga and novels.
 //
 // A tile is never empty: when its own list runs dry it tops up from related shows,
 // or shows what it showed last time (see viewTile).
@@ -25,49 +25,36 @@ export const TILES = [
   { key: "onetime", title: "One time like", verdict: "One Time", color: "#477d95", reroll: true },
   { key: "talk", title: "Popular in town", color: "#dc148c", reroll: true },
   { key: "best", title: "Best out there", color: "#2d46b9", reroll: false }, // community only: hidden until people have given verdicts
-  { key: "watch", title: "Also watch this", color: "#7d4b32", reroll: true },
   { key: "loved", title: "Most loved", color: "#e13300", reroll: false },
   { key: "trending", title: "Trending in", color: "#1e3264", reroll: false },
   { key: "coming", title: "Coming soon", color: "#006450", reroll: false },
   { key: "aoty", title: "Anime of the Year", color: "#ba5d07", reroll: false },
-  { key: "oscars", title: "Oscars", color: "#a1741a", reroll: false },
-  { key: "emmys", title: "Emmys", color: "#8c2f39", reroll: false },
   { key: "jump", title: "Jump back in", color: "#503750", reroll: false },
   { key: "seasons", title: "New seasons of shows you watched", color: "#7358ff", reroll: false },
   { key: "dmAnime", title: "Don't Miss This — Anime", color: "#148a08", reroll: true },
   { key: "dmManga", title: "Don't Miss This — Manga", color: "#af2896", reroll: true },
   { key: "dmNovels", title: "Don't Miss This — Novels", color: "#0d73ec", reroll: true },
-  { key: "dmMovies", title: "Don't Miss This — Movies", color: "#c0392b", reroll: true },
-  { key: "dmTv", title: "Don't Miss This — TV", color: "#0e7490", reroll: true },
-  { key: "dmGames", title: "Don't Miss This — Games", color: "#2a6df4", reroll: true },
-  { key: "dmComics", title: "Don't Miss This — Comics", color: "#b8860b", reroll: true },
   { key: "angles", title: "VoidPop Angles", color: "#509bf5", reroll: true },
 ];
 
 // What Explore shows, in order. The grid is the colourful tiles; the rows are posters in lines, each mixing
-// anime, manga, novels, movies and TV.
-export const GRID_KEYS = ["coming", "aoty", "oscars", "emmys", "jump", "seasons", "dmAnime", "dmManga", "dmMovies", "dmNovels", "dmTv", "dmGames", "dmComics", "angles", "trending"];
+// anime, manga and novels.
+export const GRID_KEYS = ["coming", "aoty", "jump", "seasons", "dmAnime", "dmManga", "dmNovels", "angles", "trending"];
 // The kinds you can switch Coming soon between (the chips on its page); "all" is every kind together
 export const COMING_KINDS = [
   { key: "all", label: "All" }, { key: "anime", label: "Anime" }, { key: "manga", label: "Manga" },
-  { key: "novel", label: "Novels" }, { key: "movie", label: "Movies" }, { key: "tv", label: "TV" },
-  { key: "game", label: "Games" }, { key: "comic", label: "Comics" },
+  { key: "novel", label: "Novels" },
 ];
-const COMING_NAME = { anime: "anime", manga: "manga", novel: "novels", movie: "movies", tv: "TV shows", game: "games", comic: "comics" };
+const COMING_NAME = { anime: "anime", manga: "manga", novel: "novels" };
 
 // The kinds you can switch Popular in town between (the chips on its row and its page). One kind at a time, no "all";
 // it always starts on anime.
 export const TALK_KINDS = [
   { key: "anime", label: "Anime" }, { key: "manga", label: "Manga" }, { key: "novel", label: "Novels" },
-  { key: "movie", label: "Movies" }, { key: "tv", label: "TV" },
-  { key: "game", label: "Games" }, { key: "comic", label: "Comics" },
 ];
 export const TALK_DEFAULT = "anime";
 const talkKindOf = (st) => (TALK_KINDS.some((k) => k.key === st?.talkKind) ? st.talkKind : TALK_DEFAULT);
-// Also watch this is for things you watch: no manga, no novels
-export const WATCH_KINDS = ["anime", "movie", "tv"];
-
-export const ROW_KEYS = ["talk", "best", "watch", "peak", "divein", "onetime", "loved"];
+export const ROW_KEYS = ["talk", "best", "peak", "divein", "onetime", "loved"];
 
 // Where Reroll can fetch more shows from AniList (a random page; the picks then draw
 // from the bigger pool). Categories not listed here reshuffle what they already have.
@@ -75,8 +62,6 @@ export const EXTRA = {
   dmAnime: { segment: "anime", sort: "popular", maxPage: 8 },
   dmManga: { segment: "manga", sort: "popular", maxPage: 8 },
   dmNovels: { segment: "novel", sort: "popular", maxPage: 8 },
-  dmMovies: { tmdb: "movie", sort: "popular", maxPage: 8 }, // movies and TV come from TMDB, the rest from AniList
-  dmTv: { tmdb: "tv", sort: "popular", maxPage: 8 },
 };
 
 const keyOf = (it) => `${it.segment}:${it.id}`;
@@ -105,21 +90,18 @@ export function seededShuffle(items, seed) {
 // seed 0 = never rerolled: the list as it comes
 const mix = (items, seed) => (seed ? seededShuffle(items, seed) : items);
 
-const COUNTRY_LABEL = { JP: "Japan", KR: "Korea", CN: "China" };
+const COUNTRY_LABEL = { JP: "Japan", KR: "Korea", CN: "China", TW: "Taiwan" };
 const MIN_SHOWN = 6; // a tile with fewer shows than this gets topped up
 
 // the unmarked shows a Reroll tile draws from (its AniList pages plus anything Reroll fetched)
-const POOL_OF = { dmAnime: "popA", dmManga: "popM", dmNovels: "popN", dmMovies: "popMv", dmTv: "popTv", dmGames: "popG", dmComics: "popC" };
-// Also watch this mixes anime, movies and TV; VoidPop Angles mixes all five kinds, taken in turns
+const POOL_OF = { dmAnime: "popA", dmManga: "popM", dmNovels: "popN" };
+// VoidPop Angles mixes anime, manga and novels, taken in turns
 const MIXED = {
-  watch: (p) => [p.popMv, p.popTv, p.popA],
-  angles: (p) => [p.popA, p.popM, p.popN, p.popMv, p.popTv, p.popG, p.popC],
+  angles: (p) => [p.popA, p.popM, p.popN],
 };
 // Popular in town, one kind at a time: what is trending now first, then what is popular
 const TALK_POOLS = {
   anime: (p) => [p.trA, p.popA], manga: (p) => [p.popM], novel: (p) => [p.popN],
-  movie: (p) => [p.trMv, p.popMv], tv: (p) => [p.trTv, p.popTv],
-  game: (p) => [p.popG], comic: (p) => [p.popC],
 };
 export function poolFor(key, st) {
   const base = MIXED[key] && st.pools ? interleave(MIXED[key](st.pools), 200) : st.pools?.[POOL_OF[key]];
@@ -145,7 +127,7 @@ export function nextSource(sources, current, random = Math.random) {
 // What one tile shows. st = the Explore state:
 //   community ({ best, popular, loved } from communityRank.js, or null with no server / too few verdicts)
 //   pools, aoty, mostLoved, trend, country, verdicts ({ source, items } per verdict), newSeasons, jump, jumpFallback   (null/undefined while loading)
-//   comingKind ("all" or unset, or one of anime / manga / novel / movie / tv: what Coming soon is switched to)
+//   comingKind ("all" or unset, or one of anime / manga / novel: what Coming soon is switched to)
 //   known (library + Excited keys), seeds, extra (more shows fetched by Reroll), saved (picks kept from the last Reroll),
 //   last (what each tile showed last time: { title, subtitle, items })
 // → { key, title, subtitle, color, reroll, items, loading, empty, hidden }
@@ -155,8 +137,8 @@ export function viewTile(key, st) {
   const v = compute(key, st);
   if (v.hidden) return v;
   const last = st.last?.[key];
-  // what it showed last time may hold kinds the tile no longer shows (it used to mix all five): leave those out
-  const only = key === "watch" ? WATCH_KINDS : key === "talk" ? [talkKindOf(st)] : null;
+  // what it showed last time may hold another kind than the tile shows now (Popular in town switches kind): leave those out
+  const only = key === "talk" ? [talkKindOf(st)] : null;
   const keepLast = () => (key === "jump" || key === "aoty" ? last.items
     : (last.items || []).filter((it) => !(st.known || new Set()).has(keyOf(it)) && (!only || only.includes(it.segment))));
   if (v.items === null && !v.noLast && last?.items?.length) { // still loading: what it showed last time, right away
@@ -185,7 +167,7 @@ function compute(key, st) {
     const more = dedupe(fresh(backups)).filter((it) => !have.has(keyOf(it)));
     return { items: [...items, ...more].slice(0, count), topped: more.length > 0 };
   };
-  // anime only: the anime tiles must never fill up with movies (Most loved now mixes every kind)
+  // anime only: the anime tiles must never fill up with manga or novels (Most loved mixes the kinds)
   const popular = () => [...(st.pools?.popA || []), ...(st.pools?.trA || []), ...(st.mostLoved || []).filter((it) => it.segment === "anime")];
   // picks from a pool: the ones kept at the last Reroll if most are still unmarked, else the seeded draw
   const draw = (list, count = PICK_COUNT) => {
@@ -193,8 +175,8 @@ function compute(key, st) {
     if (EXTRA[key] && kept.length >= MIN_SHOWN) return kept.slice(0, count);
     return mix(list, seed).slice(0, count);
   };
-  // soonest first; a game sorts by its release time and a comic by its next issue (its own date is when it began)
-  const when = (it) => (it.releaseAt ? new Date(it.releaseAt * 1000).toISOString().slice(0, 10) : it.nextIssue ? new Date(it.nextIssue.airingAt * 1000).toISOString().slice(0, 10) : it.date);
+  // soonest first
+  const when = (it) => it.date;
   const byDate = (a, b) => (when(a) ? 0 : 1) - (when(b) ? 0 : 1) || (when(a) || "").localeCompare(when(b) || "");
 
   if (def.verdict) {
@@ -222,7 +204,7 @@ function compute(key, st) {
       if (st.mostLoved == null) return wait();
       // what the VoidPop community loves once enough people have given verdicts, until then a mix of everything's most loved
       return out(fresh(st.mostLoved).slice(0, RANKING_COUNT), {
-        subtitle: st.lovedFrom === "community" ? "From the VoidPop community" : "Across anime, manga, novels, movies and TV",
+        subtitle: st.lovedFrom === "community" ? "From the VoidPop community" : "Across anime, manga and novels",
       });
     }
     case "trending": {
@@ -233,11 +215,11 @@ function compute(key, st) {
     case "coming": {
       if (!st.pools) return wait();
       const yours = new Set((st.newSeasons || []).map((it) => it.id)); // sequels of shows you watched live in "New seasons"
-      // everything that hasn't come out yet (anime, manga, novels, movies, TV), or just the kind it's switched to
+      // everything that hasn't come out yet (anime, manga, novels), or just the kind it's switched to
       const p = st.pools;
-      const byKind = { anime: p.coming, manga: p.comingM, novel: p.comingN, movie: p.comingMv, tv: p.comingTv, game: p.comingG, comic: p.comingC };
+      const byKind = { anime: p.coming, manga: p.comingM, novel: p.comingN };
       const kind = byKind[st.comingKind] ? st.comingKind : null;
-      const pool = kind ? byKind[kind] : [...(p.coming || []), ...(p.comingMv || []), ...(p.comingTv || []), ...(p.comingM || []), ...(p.comingN || []), ...(p.comingG || []), ...(p.comingC || [])];
+      const pool = kind ? byKind[kind] : [...(p.coming || []), ...(p.comingM || []), ...(p.comingN || [])];
       const list = dedupe(fresh(pool)).filter((it) => !(it.segment === "anime" && yours.has(it.id)));
       const items = [...list].sort(byDate).slice(0, 24); // soonest first
       const label = st.pools.comingChip?.label || null;
@@ -245,7 +227,7 @@ function compute(key, st) {
         return out(items, { title: st.pools.comingTitle || def.title, subtitle: label, noLast: true, empty: items.length ? null : `Nothing announced for ${COMING_NAME[kind]} yet.` });
       }
       if (items.length < MIN_SHOWN) { // nothing announced: what everyone's watching
-        const t = topUp(items, interleave([st.pools.trA, st.pools.trMv, st.pools.trTv], 24));
+        const t = topUp(items, interleave([st.pools.trA], 24));
         return out(t.items, { title: st.pools.comingTitle || def.title, subtitle: t.topped ? "Nothing more announced yet. What everyone's watching" : label });
       }
       return out(items, { title: st.pools.comingTitle || def.title, subtitle: label });
@@ -255,16 +237,9 @@ function compute(key, st) {
       if (st.aoty.length) return out(st.aoty, { subtitle: "Crunchyroll Awards" }); // may include shows you've watched
       return out(fresh(st.mostLoved).filter((it) => it.segment === "anime").slice(0, PICK_COUNT), { subtitle: "Winners can't load yet. Most loved instead" });
     }
-    case "oscars": case "emmys": {
-      const list = st[key];
-      const award = key === "oscars" ? "Best Picture winners" : "Drama and comedy series winners";
-      if (list == null) return wait({ subtitle: award });
-      if (list.length) return out(list, { subtitle: award }); // may include titles you've watched
-      return out(fresh(key === "oscars" ? st.pools?.topMv : st.pools?.topTv).slice(0, PICK_COUNT), { subtitle: "Winners can't load yet. Top rated instead" });
-    }
     case "jump": {
       if (st.jump == null) return wait();
-      const left = interleave([st.jump.anime || [], st.jump.tv || []], 24); // anime and TV
+      const left = (st.jump.anime || []).slice(0, 24);
       if (left.length) return out(left); // your own library, so not filtered
       if (st.jumpFallback?.length) return out(st.jumpFallback, { subtitle: "Nothing left behind. Still on your list" });
       const t = topUp([], [...(st.trend || []), ...popular()]);
@@ -272,19 +247,10 @@ function compute(key, st) {
     }
     case "seasons": {
       if (st.newSeasons == null) return wait();
-      const both = dedupe([...st.newSeasons, ...(st.newSeasonsTv || [])]); // anime sequels and new seasons of your series
+      const both = dedupe(st.newSeasons); // sequels of the anime you watch
       if (both.length >= 1) return out(both);
       const t = topUp([], [...dedupe(st.pools?.coming || []).sort(byDate), ...(st.pools?.trA || [])]);
       return out(t.items, { subtitle: "No new seasons of your shows yet. Coming soon instead" });
-    }
-    case "watch": {
-      if (!st.pools) return wait();
-      // a mix of anime, movies and TV (never manga or novels) that none of the Don't Miss This tiles or VoidPop Angles is showing right now
-      const shown = new Set(["dmAnime", "dmManga", "dmNovels", "dmMovies", "dmTv", "angles"].flatMap((k) => (viewTile(k, { ...st, last: null }).items || []).map(keyOf)));
-      const lists = MIXED.watch(st.pools).map((l) => (l || []).filter((it) => !known.has(keyOf(it)) && !shown.has(keyOf(it))));
-      const rest = interleave(lists, 200);
-      const t = topUp(draw(rest), interleave(MIXED.watch(st.pools), 30)); // topped up with watchable kinds only
-      return out(t.items);
     }
     case "talk": {
       // one kind at a time (anime unless switched). Only the community's titles of that kind, once there are enough of them
@@ -296,24 +262,22 @@ function compute(key, st) {
       if (c.length >= MIN_SHOWN) return out(mix(c, seed).slice(0, PICK_COUNT), { subtitle: "Most talked about in VoidPop", noLast });
       if (!st.pools) return wait({ noLast });
       const p = st.pools;
-      if ((kind === "movie" && !p.trMv && !p.popMv) || (kind === "tv" && !p.trTv && !p.popTv) || (kind === "game" && !p.popG) || (kind === "comic" && !p.popC)) return wait({ noLast }); // movies and TV load a moment after anime
       const list = dedupe(fresh(TALK_POOLS[kind](p).flatMap((l) => l || [])));
       return out(draw(list), { noLast });
     }
-    case "dmAnime": case "dmManga": case "dmNovels": case "dmMovies": case "dmTv": case "dmGames": case "dmComics": {
+    case "dmAnime": case "dmManga": case "dmNovels": {
       if (!st.pools) return wait();
-      if ((key === "dmMovies" && !st.pools.popMv) || (key === "dmTv" && !st.pools.popTv) || (key === "dmGames" && !st.pools.popG) || (key === "dmComics" && !st.pools.popC)) return wait(); // movies and TV load a moment after anime
-      const backups = { dmManga: st.pools.popM, dmNovels: st.pools.popN, dmMovies: st.pools.popMv, dmTv: st.pools.popTv, dmGames: st.pools.popG, dmComics: st.pools.popC }[key] || popular();
+      const backups = { dmManga: st.pools.popM, dmNovels: st.pools.popN }[key] || popular();
       const t = topUp(draw(poolFor(key, st)), backups);
       return out(t.items);
     }
     case "angles": {
       if (!st.pools) return wait();
-      // never repeats what the Don't Miss This tiles show right now; still takes all five kinds in turns
-      const shown = new Set(["dmAnime", "dmManga", "dmNovels", "dmMovies", "dmTv", "dmGames", "dmComics"].flatMap((k) => (viewTile(k, { ...st, last: null }).items || []).map(keyOf)));
+      // never repeats what the Don't Miss This tiles show right now; takes the three kinds in turns
+      const shown = new Set(["dmAnime", "dmManga", "dmNovels"].flatMap((k) => (viewTile(k, { ...st, last: null }).items || []).map(keyOf)));
       const kindLists = MIXED.angles(st.pools).map((l) => (l || []).filter((it) => !known.has(keyOf(it)) && !shown.has(keyOf(it))));
       const rest = interleave(kindLists, 200);
-      const t = topUp(draw(rest.length ? rest : poolFor(key, st)), interleave([st.pools.popA, st.pools.popM, st.pools.popN, st.pools.popMv, st.pools.popTv, st.pools.popG, st.pools.popC], 30));
+      const t = topUp(draw(rest.length ? rest : poolFor(key, st)), interleave([st.pools.popA, st.pools.popM, st.pools.popN], 30));
       return out(t.items);
     }
     default: return out([]);

@@ -20,8 +20,8 @@ export default function ExploreCategoryScreen({ navigation, route }) {
   const styles = makeStyles(C);
   const key = route.params.key;
   const ex = useExplore();
-  const [comingKind, setComingKind] = useState("all"); // Coming soon: All / Anime / Manga / Novels / Movies / TV
-  // Popular in town: Anime / Manga / Novels / Movies / TV, opening on the kind the row was showing
+  const [comingKind, setComingKind] = useState("all"); // Coming soon: All / Anime / Manga / Novels
+  // Popular in town: Anime / Manga / Novels, opening on the kind the row was showing
   const [talkKind, setTalkKind] = useState(TALK_KINDS.some((k) => k.key === route.params.kind) ? route.params.kind : TALK_DEFAULT);
   const v = useMemo(
     () => viewTile(key, key === "coming" ? { ...ex, comingKind } : key === "talk" ? { ...ex, talkKind } : ex),

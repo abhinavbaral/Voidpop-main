@@ -33,7 +33,7 @@ export default function VoidAIScreen({ navigation }) {
     {
       id: "welcome",
       role: "assistant",
-      text: "Hey, I'm Void AI. I can help you explore your Voidation library. Load a compatible on-device model for generative chat, or try Local Quick Mode for basic library questions.",
+      text: "Hey, I'm Void AI. I can help you explore your VoidPop library. Load a compatible on-device model for generative chat, or try Local Quick Mode for basic library questions.",
       skip: true, // greetings, canned answers and errors are not part of the chat a model is shown
     },
   ]);

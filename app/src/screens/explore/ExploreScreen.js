@@ -19,9 +19,8 @@ import { useExplore, initExplore, refreshPersonal, rerollAll } from "../../state
 import PosterRow from "../../components/ui/PosterRow.js";
 
 // Don't miss this: one tile per kind behind the chips
-const DM_KEY = { anime: "dmAnime", manga: "dmManga", novel: "dmNovels", movie: "dmMovies", tv: "dmTv", game: "dmGames", comic: "dmComics" };
-const DM_KINDS = TALK_KINDS; // the same seven kinds the Popular in town chips use
-const AWARDS = [{ key: "aoty", label: "Anime of the Year" }, { key: "oscars", label: "Oscars" }, { key: "emmys", label: "Emmys" }];
+const DM_KEY = { anime: "dmAnime", manga: "dmManga", novel: "dmNovels" };
+const DM_KINDS = TALK_KINDS; // the same three kinds the Popular in town chips use
 
 export default function ExploreScreen({ navigation }) {
   const { C } = useTheme();
@@ -32,7 +31,6 @@ export default function ExploreScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [talkKind, setTalkKind] = useState(TALK_DEFAULT); // Popular in town: one kind at a time, anime to start
   const [dmKind, setDmKind] = useState("anime");           // Don't miss this: one kind at a time
-  const [awardKey, setAwardKey] = useState("aoty");        // Awards: Anime of the Year, Oscars or Emmys
   const [soonKind, setSoonKind] = useState("all");         // Out soon: every kind, or one
 
   useEffect(() => { initExplore(); }, []);
@@ -48,7 +46,7 @@ export default function ExploreScreen({ navigation }) {
   };
 
   const open = (item) => openDetail(navigation, item);
-  // the Billboard changes on every refresh: a trending anime, movie or TV series (never manga or a novel)
+  // the Billboard changes on every refresh: a trending anime (never manga or a novel)
   const featured = useMemo(
     () => (ex.pools ? billboardPick(ex.pools, ex.billboardSeed) || buildExplore(ex.pools, ex.known).featured : null),
     [ex.pools, ex.known, ex.billboardSeed],
@@ -59,7 +57,7 @@ export default function ExploreScreen({ navigation }) {
       {/* search (everything) and Browse in one row */}
       <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
         <TouchableOpacity onPress={() => navigation.navigate("Search")} style={[styles.searchBtn, { flex: 1, marginTop: 0 }]} accessibilityRole="search">
-          <Text style={{ color: C.faint, fontSize: 13 }} numberOfLines={1}>Search anime, manga, novels, movies, TV...</Text>
+          <Text style={{ color: C.faint, fontSize: 13 }} numberOfLines={1}>Search anime, manga, novels...</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.navigate("Browse")} style={[styles.searchBtn, { marginTop: 0 }]} accessibilityRole="button">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}><Icon name="browse" size={14} color={C.text} /><Text style={{ color: C.text, fontSize: 13, fontWeight: "700" }}>Browse</Text></View>
@@ -91,11 +89,10 @@ export default function ExploreScreen({ navigation }) {
     // the colourful tile grid is gone: what was in it is now poster rows, switched with chips where it covers several things
     row("dm", () => chipRow(DM_KEY[dmKind], "Don't miss this", { options: DM_KINDS, value: dmKind, onChange: setDmKind }, dmKind)),
     row("soon", () => chipRow("coming", "Out soon", { options: COMING_KINDS, value: soonKind, onChange: setSoonKind }, soonKind === "all" ? null : soonKind, { comingKind: soonKind === "all" ? null : soonKind })),
-    row("awards", () => chipRow(awardKey, "Awards", { options: AWARDS, value: awardKey, onChange: setAwardKey })),
+    row("awards", () => chipRow("aoty", "Awards")),
     row("angles", () => chipRow("angles", "VoidPop Angles")),
     row("trending", () => chipRow("trending")),
-    // poster rows below the tiles: most mix all five kinds; Popular in town shows one kind at a time (chips),
-    // and Also watch this has only what you can watch
+    // poster rows below the tiles: most mix anime, manga and novels; Popular in town shows one kind at a time (chips)
     ...ROW_KEYS.filter((key) => !viewTile(key, ex).hidden).map((key) => row(`row-${key}`, () => {
       const talk = key === "talk";
       const v = viewTile(key, talk ? { ...ex, talkKind } : ex);

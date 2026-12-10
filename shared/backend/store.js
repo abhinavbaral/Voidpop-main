@@ -22,9 +22,11 @@ import { fillerFor, canSkip, countIn, inRanges, addRange, removeRange, lastListe
 
 const DB_KEY = "voidation:db:v1";
 // notifyEpisodes only matters in the app (the website can't schedule alerts)
-// logo: which logo the app shows (see Brand.js): "classic", "voidmon" or "peeking"
-export const DEFAULT_SETTINGS = { clock24: false, posterBadges: true, notifyEpisodes: true, seasonLayout: "grid", logo: "classic", libraryLayout: "compact", name: "", nameAsked: false };
+// (a "logo" setting from when you could pick one may still be saved; nothing reads it)
+export const DEFAULT_SETTINGS = { clock24: false, posterBadges: true, notifyEpisodes: true, seasonLayout: "grid", libraryLayout: "compact", name: "", nameAsked: false };
 // the first Movies & TV version called a finished title "watched"; it is now "completed" like the rest of the Library
+// Movies, TV, games and comics were part of VoidPop for a while and have been removed: it is for anime, manga and novels.
+// What was saved for them (`cinema`) is not shown or counted any more, but it stays in your data and backups, so nothing is lost.
 function renameWatched(cinema) {
   for (const e of Object.values(cinema)) if (e.status === "watched") e.status = "completed";
   return cinema;
@@ -98,19 +100,7 @@ export async function getLog() {
 export const isDone = (status) => status === "completed" || status === "rewatching";
 
 export function statusesFor(segment) {
-  // Movies have their own playlists (nothing to count: you plan to see one, you're unsure, or you saw it).
-  // TV uses the same ones as Anime, so it falls through to the list below.
-  if (segment === "movie") {
-    return [{ key: "plan", label: "Plan to Watch" }, { key: "considering", label: "Considering" }, { key: "completed", label: "Watched" }];
-  }
-  // Games: Backlog is "plan", Playing is "watching" (the keys are shared by every kind, only the words change)
-  if (segment === "game") {
-    return [
-      { key: "watching", label: "Playing" }, { key: "completed", label: "Completed" }, { key: "rewatching", label: "Replaying" },
-      { key: "plan", label: "Backlog" }, { key: "considering", label: "Considering" }, { key: "onhold", label: "On Hold" }, { key: "dropped", label: "Dropped" },
-    ];
-  }
-  const reading = segment === "manga" || segment === "comic";
+  const reading = segment === "manga"; // manga, manhwa, manhua and novels are read; anime is watched
   return [
     { key: "watching", label: reading ? "Reading" : "Watching" },
     { key: "completed", label: reading ? "Finished" : "Completed" },
@@ -136,17 +126,9 @@ export async function getLibrary() {
   return { ...db.library };
 }
 
-// Movies and series sit beside your anime and manga in the Library, but are stored apart (see `cinema`
-// above). The Library screens read both through this: a movie or series looks like any other entry
-// (status, updatedAt), with no progress to count.
-const asEntry = (e) => ({
-  item: e.item, status: e.status, progress: e.progress || 0, // games: minutes played; comics: issues read; movies and series: nothing to count
-  addedAt: new Date(e.addedAt || 0).toISOString(), updatedAt: new Date(e.updatedAt || 0).toISOString(),
-});
+// The Library screens read the library through this (it used to merge a movie and TV shelf in; there is only the library now).
 export async function getLibraryAll() {
-  const db = await load();
-  const movies = Object.fromEntries(Object.entries(db.cinema).map(([k, e]) => [k, asEntry(e)]));
-  return { ...db.library, ...movies };
+  return getLibrary();
 }
 
 export async function getStatus(_user, segment, id) {
@@ -203,9 +185,9 @@ export async function getEntry(segment, id) {
 
 /* ---------- progress: episodes watched / chapters read ---------- */
 
-export const unitFor = (segment) => (segment === "manga" ? "Ch" : segment === "comic" ? "Issue" : segment === "game" ? "h" : "Ep");
+export const unitFor = (segment) => (segment === "manga" ? "Ch" : "Ep");
 export const totalFor = (item) => {
-  if (item.segment === "manga" || item.segment === "comic") return item.chapters ?? null; // a comic's issues
+  if (item.segment === "manga") return item.chapters ?? null;
   // you set more episodes out than AniList lists: its count is wrong, so the real total is unknown
   if (aniListCounting(item)) return item.episodes ?? null;
   if (item.knownAired != null && item.episodes != null && item.knownAired > item.episodes) return null;
@@ -337,9 +319,8 @@ export function leftToWatch(entry) {
 
 // Completed means everything is watched / read: "✓ All 12 watched".
 export function doneLabel(item) {
-  if (item.segment === "game") return "✓ Completed";
   const total = totalFor(item);
-  const verb = item.segment === "manga" || item.segment === "comic" ? "read" : "watched";
+  const verb = item.segment === "manga" ? "read" : "watched";
   return total ? `✓ All ${total} ${verb}` : `✓ All ${verb}`;
 }
 
@@ -507,9 +488,6 @@ export async function getLibraryDates() {
     if (!d.added) d.added = updated;
     if (!d.watched) d.watched = updated;
   }
-  for (const [key, e] of Object.entries(db.cinema)) { // movies and series: added when saved, "watched" when you finished it
-    out[key] = { added: e.addedAt || 0, watched: e.status === "completed" ? e.updatedAt || 0 : 0 };
-  }
   return out;
 }
 
@@ -535,11 +513,6 @@ export function sortEntries(list, sort, dates = {}) {
 export async function bulkSetStatus(keys, status) {
   const db = await load();
   for (const k of keys) {
-    const c = db.cinema[k];
-    if (c) { // a movie or series: only the statuses its kind has
-      if (statusesFor(c.item.segment).some((s) => s.key === status) && (status === "plan" || status === "considering" || !c.item.unreleased)) await setCinemaStatus(c.item, status);
-      continue;
-    }
     const e = db.library[k];
     // a title that isn't out yet can only be planned or considered
     if (e && (status === "plan" || status === "considering" || !e.item.unreleased)) await setStatus(null, e.item.segment, e.item, status);
@@ -548,125 +521,10 @@ export async function bulkSetStatus(keys, status) {
 export async function bulkRemove(keys) {
   const db = await load();
   for (const k of keys) {
-    if (db.cinema[k]) { await setCinemaStatus(db.cinema[k].item, null); continue; }
     const e = db.library[k];
     if (e) await setStatus(null, e.item.segment, e.item, null);
   }
 }
-/* ---------- cinema tracking: movies and live-action TV ---------- */
-
-// Only what the shelf needs of a movie or series, so a backup stays small
-const slimCinemaItem = (item) => ({
-  id: item.id, segment: item.segment, title: item.title, altTitle: item.altTitle || null,
-  image: item.image || null, imageSmall: item.imageSmall || null, banner: item.banner || null,
-  genres: item.genres || [], genre: item.genre || null,
-  date: item.date || null, dateLabel: item.dateLabel || null, endDate: item.endDate || null,
-  creator: item.creator || null, overview: (item.overview || "").slice(0, 400),
-  url: item.url || null, format: item.format || null, runtime: item.runtime || null,
-  seasons: item.seasons ?? null, finished: item.finished ?? null,
-  demo: !!item.demo, unreleased: !!item.unreleased,
-  // games and comics (see shared/features/shelfKinds.js)
-  color: item.color || null, platforms: item.platforms || null, developer: item.developer || null, publisher: item.publisher || null,
-  writer: item.writer || null, hoursToBeat: item.hoursToBeat ?? null, chapters: item.chapters ?? null,
-  releaseAt: item.releaseAt ?? null, nextIssue: item.nextIssue || null,
-});
-
-// every title on the shelf, newest change first
-export async function getCinemaShelf() {
-  return Object.values((await load()).cinema || {}).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-}
-
-export async function getCinemaEntry(segment, id) {
-  return ((await load()).cinema || {})[keyOf(segment, id)] ?? null;
-}
-
-// status: a key from statusesFor(item.segment) (a series has the same ones as Anime),
-// or null to remove it from your Library (its verdict goes with it)
-export async function setCinemaStatus(item, status) {
-  const db = await load();
-  db.cinema ||= {};
-  const key = keyOf(item.segment, item.id);
-
-  // Movies, live-action TV, games and comics belong in this shelf storage.
-  if (!["movie", "tv", "game", "comic"].includes(item.segment)) {
-    throw new Error(`Unsupported cinema segment: ${item.segment}`);
-  }
-
-  if (status === null) {
-    const previous = db.cinema[key];
-    if (!previous) return;
-    logStatus(db, key, previous.status, null);
-    delete db.cinema[key]; // its verdict is part of the entry, so it goes too
-    delete db.reviews[key];
-    delete db.notes[key];
-    delete db.excited[key];
-    return save();
-  }
-
-  if (!statusesFor(item.segment).some((s) => s.key === status)) {
-    throw new Error(`Unknown status: ${status}`);
-  }
-  if (item.unreleased && !["plan", "considering"].includes(status)) return; // not out yet: only planned or considered
-
-  const before = db.cinema[key];
-  const now = Date.now();
-  logStatus(db, key, before?.status, status);
-  db.cinema[key] = {
-    item: slimCinemaItem(freshest(before?.item, item)), status, review: before?.review ?? null,
-    addedAt: before?.addedAt ?? now, updatedAt: now,
-    // comics: finishing one fills its issues, like finishing an anime fills its episodes; games keep the time played
-    ...(status === "completed" && item.segment === "comic" && item.chapters ? { progress: item.chapters } : before?.progress ? { progress: before.progress } : {}),
-  };
-  return save();
-}
-
-// Games and comics count something: minutes played, issues read. The change goes in the watch log like an episode does, so
-// History and its "this week" card see it. A title you haven't started (Backlog / Plan to Read) becomes Playing / Reading.
-// -> { ok, progress }; ok false when the title isn't in your library.
-export async function setShelfProgress(item, n) {
-  const db = await load();
-  db.cinema ||= {};
-  const key = keyOf(item.segment, item.id);
-  const e = db.cinema[key];
-  if (!e) return { ok: false, progress: 0 };
-  const before = e.progress || 0;
-  const next = Math.max(0, Math.round(Number(n) || 0));
-  if (next === before) return { ok: true, progress: before };
-  logChange(db, key, next - before, "plus");
-  e.progress = next;
-  e.updatedAt = Date.now();
-  if (next > 0 && (e.status === "plan" || e.status === "considering")) { logStatus(db, key, e.status, "watching"); e.status = "watching"; }
-  await save();
-  return { ok: true, progress: next };
-}
-
-// Saving a verdict marks it Completed (Watched for a movie). A changed verdict keeps the earlier one in `history`.
-export async function saveCinemaReview(item, { verdict, moods, comment }) {
-  const db = await load();
-  db.cinema ||= {};
-  const key = keyOf(item.segment, item.id);
-  const before = db.cinema[key];
-  const old = before?.review;
-  const history = [...(old?.history || [])];
-  if (old && old.verdict !== verdict) history.push({ verdict: old.verdict, date: old.date });
-  const now = Date.now();
-  logStatus(db, key, before?.status, "completed");
-  db.cinema[key] = {
-    item: slimCinemaItem(item), status: "completed", addedAt: before?.addedAt ?? now, updatedAt: now,
-    ...(before?.progress ? { progress: before.progress } : {}),
-    review: {
-      verdict, moods: moods || [], comment: comment || "", date: new Date(now).toISOString(),
-      ...(history.length ? { history: history.slice(-10) } : {}),
-    },
-  };
-  return save();
-}
-
-// shelf entries that have a verdict (newest first)
-export async function getCinemaReviews() {
-  return (await getCinemaShelf()).filter((e) => e.review);
-}
-
 /* ---------- your shows: next episode + pending, in one list ---------- */
 
 const FOLLOWING = new Set(["watching", "plan", "onhold"]);
@@ -908,7 +766,6 @@ export async function importMalEntries(entries) {
 
 export async function getStats() {
   const entries = Object.values((await load()).library);
-  const seen = Object.values((await load()).cinema || {}).filter((e) => isDone(e.status)); // movies and TV you have watched (their shelf is apart from the Library)
   const sum = (seg) => entries.filter((e) => (e.item.segment === "manga") === (seg === "manga")).reduce((n, e) => n + (seg === "manga" ? e.progress || 0 : watchedOf(e)), 0);
   const completed = entries.filter((e) => isDone(e.status)); // rewatching still counts as finished
   const by = (kind) => completed.filter((e) => kindOf(e.item) === kind).length;
@@ -919,13 +776,11 @@ export async function getStats() {
     byStatus[seg][e.status] = (byStatus[seg][e.status] || 0) + 1;
   });
   return {
-    // Content consumed: what the ranks count. Everything finished, of every kind, so a movie counts as much as a manga.
-    totalCompleted: completed.length + seen.length,
+    // Content consumed: what the ranks count. Everything you finished: anime, manga and novels.
+    totalCompleted: completed.length,
     anime: by("anime"),
     manga: by("manga"),
     novel: by("novel"),
-    movie: seen.filter((e) => e.item.segment === "movie").length,
-    tv: seen.filter((e) => e.item.segment === "tv").length,
     tracking: entries.length,
     episodesWatched: sum("anime"),
     chaptersRead: sum("manga"),
@@ -953,37 +808,39 @@ export const inLibraryList = (entry, list) =>
 // Library kinds: Anime, Manga (manga, manhwa, manhua) and Novels (light and
 // web novels). Novels are "manga" to AniList; their format says NOVEL.
 export const LIBRARY_KINDS = [
-  { key: "anime", label: "Anime", hint: "Japanese, Chinese and Korean animation", segment: "anime" },
+  { key: "anime", label: "Anime", hint: "Japanese, Korean, Chinese and Taiwanese animation", segment: "anime" },
   { key: "manga", label: "Manga", hint: "Manga, manhwa and manhua", segment: "manga" },
   { key: "novel", label: "Novels", hint: "Light novels and web novels", segment: "manga" },
-  { key: "movie", label: "Movies", hint: "Live-action films", segment: "movie" },
-  { key: "tv", label: "TV", hint: "Live-action series", segment: "tv" },
-  { key: "game", label: "Games", hint: "Video games on any platform", segment: "game" },
-  { key: "comic", label: "Comics", hint: "Western comics and graphic novels", segment: "comic" },
 ];
 export function kindOf(item) {
-  if (["movie", "tv", "game", "comic"].includes(item.segment)) return item.segment;
   if (item.segment !== "manga") return "anime";
   return item.format === "NOVEL" ? "novel" : "manga";
 }
 export const kindLabel = (item) => LIBRARY_KINDS.find((k) => k.key === kindOf(item))?.label;
 // the three library headings: Manga covers manga, manhwa and manhua; Novel covers light and web novels
-const KIND_NAME = { anime: "Anime", manga: "Manga", novel: "Novel", movie: "Movie", tv: "TV", game: "Game", comic: "Comic" };
+const KIND_NAME = { anime: "Anime", manga: "Manga", novel: "Novel" };
 
 // keys of library manga that don't know their format yet (so a novel
-// can't be told apart from a manga)
+// can't be told apart from a manga), and titles of any kind that don't know their country yet (their sub-kind: Korean animation, Manhwa, Web novel…)
 export async function kindsMissing() {
   const db = await load();
-  return Object.keys(db.library).filter((k) => db.library[k].item.segment === "manga" && !db.library[k].item.format);
+  return Object.keys(db.library).filter((k) => {
+    const it = db.library[k].item;
+    return !it.country || (it.segment === "manga" && !it.format);
+  });
 }
-// fills in format (and country) from fetchKinds; returns how many changed
+// fills in a missing format and/or country from fetchKinds (or a title's details); never overwrites what is
+// already known. found: { "anime:1": { format, country } }. Returns how many titles changed.
 export async function fillKinds(found) {
   const db = await load();
   let n = 0;
-  for (const [key, f] of Object.entries(found)) {
+  for (const [key, f] of Object.entries(found || {})) {
     const e = db.library[key];
-    if (!e || !f.format || e.item.format) continue;
-    e.item = { ...e.item, format: f.format, country: e.item.country || f.country };
+    if (!e || !f) continue;
+    const format = e.item.format || f.format || null;
+    const country = e.item.country || f.country || null;
+    if (format === (e.item.format || null) && country === (e.item.country || null)) continue; // nothing new
+    e.item = { ...e.item, format, country };
     n++;
   }
   if (n) await save();
@@ -992,11 +849,11 @@ export async function fillKinds(found) {
 
 /* ---------- tiers ---------- */
 
-// Ranks, by Content consumed: everything you have finished, whatever it is (anime, manga, novels, movies
-// and TV). The gaps start at 60 and grow, so each rank takes longer than the last.
+// Ranks, by Content consumed: everything you have finished, whatever it is (anime, manga and
+// novels). The gaps start at 60 and grow, so each rank takes longer than the last.
 export const TIERS = [
   { key: "newbie", label: "Newbie", min: 1, color: "#9ca3af",
-    title: "You are a Newbie", message: "Welcome to VoidPop. Finish anime, manga, novels, movies and TV to climb the ranks." },
+    title: "You are a Newbie", message: "Welcome to VoidPop. Finish anime, manga and novels to climb the ranks." },
   { key: "rookie", label: "Rookie", min: 5, color: "#60a5fa",
     title: "You are a Rookie", message: "5 titles consumed. You've started something." },
   { key: "amateur", label: "Amateur", min: 10, color: "#38bdf8",
@@ -1295,13 +1152,7 @@ export async function exportLibraryCsv() {
       return [KIND_NAME[kindOf(e.item)], e.item.title, label, e.progress || 0, totalFor(e.item) ?? "",
         verdict, e.item.url || ""].map(cell).join(",");
     });
-  // Movies & TV: no progress or total
-  const cinemaRows = Object.values(db.cinema || {})
-    .sort((a, b) => a.item.title.localeCompare(b.item.title))
-    .map((e) => [e.item.segment === "tv" ? "Series" : "Movie", e.item.title,
-      statusesFor(e.item.segment).find((x) => x.key === e.status)?.label || e.status, "", "",
-      VERDICTS.find((v) => v.key === e.review?.verdict)?.label || "", e.item.url || ""].map(cell).join(","));
-  return ["Type,Title,Status,Progress,Total,Verdict,Link", ...rows, ...cinemaRows].join("\n") + "\n";
+  return ["Type,Title,Status,Progress,Total,Verdict,Link", ...rows].join("\n") + "\n";
 }
 
 // Export → Notes (Markdown): every title as a section with its status, verdict,

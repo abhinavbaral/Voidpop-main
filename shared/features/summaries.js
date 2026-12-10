@@ -15,8 +15,7 @@ export function weekSummary(log, now = Date.now()) {
   for (const row of Array.isArray(log) ? log : []) {
     const [time, key, change] = row || [];
     if (!(change > 0) || time < first || time > now) continue; // only progress, not status changes (change 0) or undo
-    // a game logs minutes: it counts one per started hour, so 90 minutes of play doesn't outweigh 90 episodes
-    const units = String(key).startsWith("game:") ? Math.ceil(change / 60) : change;
+    const units = change; // episodes or chapters
     days[Math.floor((startOfDay(time) - first) / DAY_MS)].count += units;
     titles.add(key);
     total += units;

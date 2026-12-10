@@ -17,7 +17,6 @@ import { readKey, writeKey } from "@voidpop/shared/backend/storage";
 import { getLibrary, getLibraryAll, getExcited, getLog, setProgress, setStatus, addReview } from "@voidpop/shared/backend/store";
 import { buildHistory, historyText, HISTORY_FILTERS } from "@voidpop/shared/features/history";
 import { weekSummary } from "@voidpop/shared/features/summaries";
-import { playTime } from "@voidpop/shared/features/shelfKinds";
 import { useAuth } from "@voidpop/shared/backend/AuthContext";
 import VerdictModal from "../../components/title/VerdictModal.js";
 import { airedAgo } from "@voidpop/shared/lib/format";
@@ -56,7 +55,7 @@ export default function HistoryScreen({ navigation }) {
 
   const load = useCallback(async () => {
     const [lib, excited, entries, everyKind] = await Promise.all([getLibrary(), getExcited(), getLog(), getLibraryAll()]);
-    setLibrary(everyKind); // games and comics too; the anime-only logic below still reads `lib`
+    setLibrary(everyKind); // every kind in the Library; the anime-only logic below still reads `lib`
     setLog(entries);
     const prog = {};
     const next = {};
@@ -115,7 +114,7 @@ export default function HistoryScreen({ navigation }) {
     const when = x.type === "aired" ? airedAgo(Math.floor(x.at / 1000), now) : new Date(x.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     return [`${t.line1} · ${when}`, t.line2];
   };
-  const badge = (x) => (x.type === "aired" ? `EP ${x.episode}` : x.type === "status" ? (x.status === "completed" ? "DONE" : "DROPPED") : x.item.segment === "game" ? `+${playTime(x.count)}` : `+${x.count}`);
+  const badge = (x) => (x.type === "aired" ? `EP ${x.episode}` : x.type === "status" ? (x.status === "completed" ? "DONE" : "DROPPED") : `+${x.count}`);
   const rowOptions = (x) => [
     ...(x.type === "aired" ? [{ key: "watch", label: "Mark watched" }] : []),
     { key: "open", label: "Open title" },

@@ -64,3 +64,13 @@ export function genreReport(genres, tags) {
 
 // the filters Browse shows (the ones AniList has a name for)
 export const resolveGenreFilters = (genres, tags) => genreReport(genres, tags).found;
+
+// A Browse link's ?genre= → its filter (or null): by label ("Isekai", any case), or by an AniList name the filter
+// stands for, so links made when Browse listed AniList's raw genres ("Mahou Shoujo") still work.
+export function pickGenreFilter(filters, wanted) {
+  if (!wanted) return null;
+  const w = norm(wanted);
+  return filters.find((f) => norm(f.key) === w)
+    || filters.find((f) => norm(f.value) === w || GENRE_FILTERS.find((g) => g.label === f.key)?.names.some((n) => norm(n.name) === w))
+    || null;
+}

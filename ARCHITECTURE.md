@@ -9,7 +9,7 @@ without a phone, and lets the website reuse it.
 app/                         Android + iOS app (Expo / React Native)
   index.js                   entry: registers the app, the widget, the background job
   App.js                     thin root: providers + navigation container
-  assets/                    icon, brand/ (logos), voidmon/ (mascot poses), app-icons/
+  assets/                    icon, brand/ (logo), voidmon/ (mascot poses), app-icons/ (old home-screen icons; see services/appIcon.js)
   scripts/                   voidmon-art.mjs remakes the mascot PNGs from the SVGs
   src/
     bootstrap/               init.js: plugs AsyncStorage + network state into shared (runs first)
@@ -36,12 +36,14 @@ app/                         Android + iOS app (Expo / React Native)
     widget/                  Android home-screen widget
 
 shared/                      everything that isn't drawing (plain JavaScript, no UI)
-  api/                       AniList client (queries, cache, rate limits) and TMDB client (movies & series): the only files that talk to the network
+  api/                       AniList client (queries, cache, rate limits), MyAnimeList through Jikan (search fallback,
+                             airing times) and the VoidPop server client: the only files that talk to the network
   backend/                   store.js (library, verdicts, notes, stats…), storage adapter, contexts
   sync/                      two-way AniList sync
   features/                  one file per feature: explore, upcoming, seasonChart, earlierSeasons,
                              achievements, announced, awards, excited, peopleStats, readLinks,
-                             malImport, calendarPlan, voidmon, cinema, verdictMeter
+                             malImport, calendarPlan, voidmon, kinds (where a title is from),
+                             genres (Browse's genre filters), shareTitle, verdictMeter
   lib/                       small pure helpers: format, color, filters, theme, iconPaths, useNow
   demo/                      fake API + data for demo builds (same exports as api/)
   test/                      automated tests (node:test), run with `npm test`

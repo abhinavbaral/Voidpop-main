@@ -98,7 +98,7 @@ POST /api/auth/google    { idToken }          also /apple { identityToken, name?
 GET  /api/auth/providers → { google, apple }  which sign-ins this server has set up
 PATCH /api/me            { username }
 POST /api/verdicts/bulk  { items: [...] }     up to 100 verdicts at once: a new account's existing library
-PUT  /api/verdicts/:segment/:id        segment: anime | manga | movie | tv
+PUT  /api/verdicts/:segment/:id        segment: anime | manga | novel
 GET  /api/titles/:segment/:id/verdicts → { total, counts }
 GET  /api/titles/:segment/:id/comments?before=<id>
 POST /api/titles/:segment/:id/comments { body, parentId? }

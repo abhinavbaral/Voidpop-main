@@ -1,18 +1,18 @@
 // Universal search with LIVE suggestions (Netflix-style).
 // As you type, matching anime and manga appear grouped.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  View, Text, TextInput, SectionList, TouchableOpacity, Image, StyleSheet,
+  View, Text, TextInput, SectionList, TouchableOpacity, Image, StyleSheet, Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { fetchAniList, fetchPeople } from "@voidpop/shared/api/anilist";
-import { fetchCinema } from "@voidpop/shared/api/tmdb";
-import { fetchShelf } from "@voidpop/shared/api/shelf";
+import { SEARCH_KINDS } from "@voidpop/shared/api/anilist";
+import { searchEverywhere, openableItem } from "@voidpop/shared/features/searchEverywhere";
 import Chips from "../../components/ui/Chips.js";
 import { useTheme } from "../../context/ThemeContext.js";
 import { openDetail, goBackOrHome } from "../../utils/nav";
 import { releaseLabel } from "@voidpop/shared/lib/format";
+import { originLabel } from "@voidpop/shared/features/kinds";
 import { VoidmonEmpty, VoidmonLoading, VoidmonTrouble } from "../../components/brand/Voidmon.js";
 
 // what the empty box says, by the pill that is selected
@@ -21,8 +21,6 @@ const HINTS = {
   anime: "Type at least 2 characters to search anime.",
   manga: "Type at least 2 characters to search manga.",
   novel: "Type at least 2 characters to search novels.",
-  movie: "Type at least 2 characters to search movies.",
-  tv: "Type at least 2 characters to search TV shows.",
   people: "Type at least 2 characters to search people (voice actors, directors, mangaka).",
 };
 
@@ -45,7 +43,10 @@ export default function SearchScreen({ navigation, route }) {
   // answer. "loading" starts as you type, so "No matches" never flashes up
   // while the search is still on its way.
   const [status, setStatus] = useState("idle");
-  // All, or just Anime / Manga / Novels / Movies / TV / People (voice actors, directors, mangaka)
+  const [source, setSource] = useState("anilist"); // where the results came from: AniList, or MyAnimeList while AniList is busy
+  const [opening, setOpening] = useState(null); // a MyAnimeList result being looked up on AniList (Voidmon shows meanwhile)
+  const openRun = useRef(0);
+  // All, or just Anime / Manga / Novels / People (voice actors, directors, mangaka)
   const [kind, setKind] = useState("all");
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
@@ -61,42 +62,45 @@ export default function SearchScreen({ navigation, route }) {
     setStatus("loading");
     const t = setTimeout(async () => {
       const n = kind === "all" ? 5 : 20;
-      const none = Promise.resolve(null);
-      const [anime, manga, novels, people, movies, tv, games, comics] = await Promise.allSettled([
-        kind === "all" || kind === "anime" ? fetchAniList("anime", { search: query, perPage: n }) : none,
-        kind === "all" || kind === "manga" ? fetchAniList("manga", { search: query, perPage: n }) : none,
-        kind === "all" || kind === "novel" ? fetchAniList("novel", { search: query, perPage: n }) : none,
-        kind === "all" || kind === "people" ? fetchPeople(query, n) : none,
-        kind === "all" || kind === "movie" ? fetchCinema("movie", { search: query }) : none,
-        kind === "all" || kind === "tv" ? fetchCinema("tv", { search: query }) : none,
-        kind === "all" || kind === "game" ? fetchShelf("game", { query }) : none,
-        kind === "all" || kind === "comic" ? fetchShelf("comic", { query }) : none,
-      ]);
-      if (!alive) return; // you kept typing; a newer search owns the screen
-      const asked = [anime, manga, novels, people, movies, tv, games, comics].filter((r) => r.status === "rejected" || r.value !== null);
-      if (asked.every((r) => r.status === "rejected")) {
+      // AniList first (one request for everything), MyAnimeList while AniList is busy, and Voidmon keeps
+      // searching until one answers. Only being offline ends in "couldn't search".
+      let found;
+      try {
+        found = await searchEverywhere(query, { kinds: kind === "all" ? SEARCH_KINDS : [kind], perPage: n, cancelled: () => !alive });
+      } catch {
+        if (!alive) return;
         setSections([]);
         setStatus("failed");
         return;
       }
-      const items = (r) => (r.status === "fulfilled" && r.value ? r.value.items.slice(0, n) : []);
-      const folks = people.status === "fulfilled" && people.value ? people.value.slice(0, n).map((p) => ({ ...p, person: true })) : [];
+      if (!alive || !found) return; // you kept typing; a newer search owns the screen
+      const r = found.results;
+      setSource(found.source);
       setSections(
         [
-          { title: "Anime", data: items(anime) },
-          { title: "Manga", data: items(manga) },
-          { title: "Novels", data: items(novels) },
-          { title: "Movies", data: items(movies) },
-          { title: "TV", data: items(tv) },
-          { title: "Games", data: items(games) },
-          { title: "Comics", data: items(comics) },
-          { title: "People", data: folks },
+          { title: "Anime", data: r.anime },
+          { title: "Manga", data: r.manga },
+          { title: "Novels", data: r.novel },
+          { title: "People", data: r.people.map((p) => ({ ...p, person: true })) },
         ].filter((s) => s.data.length > 0)
       );
       setStatus("done");
-    }, 350);
+    }, 450); // a little longer pause before searching: fewer requests while you type
     return () => { alive = false; clearTimeout(t); };
   }, [q, attempt, kind]);
+
+  // AniList results open at once; a MyAnimeList one is looked up on AniList first (waiting out a busy minute)
+  const openResult = async (item) => {
+    if (item.source !== "mal") { openDetail(navigation, item); return; }
+    const run = ++openRun.current;
+    setOpening(item.title);
+    let target = null;
+    try { target = await openableItem(item, { cancelled: () => run !== openRun.current }); } catch { target = null; }
+    if (run !== openRun.current) return; // cancelled
+    if (!target) { setOpening("missing"); return; }
+    setOpening(null);
+    openDetail(navigation, target);
+  };
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
@@ -108,19 +112,19 @@ export default function SearchScreen({ navigation, route }) {
           value={q}
           onChangeText={setQ}
           autoFocus
-          placeholder="Search anime, manga, novels, movies, TV..."
+          placeholder="Search anime, manga, novels..."
           placeholderTextColor={C.faint}
           style={styles.input}
         />
       </View>
       <View style={{ paddingHorizontal: 14, paddingBottom: 6 }}>
         <Chips value={kind} onChange={setKind}
-          options={[{ key: "all", label: "All" }, { key: "anime", label: "Anime" }, { key: "manga", label: "Manga" }, { key: "novel", label: "Novels" }, { key: "movie", label: "Movies" }, { key: "tv", label: "TV" }, { key: "game", label: "Games" }, { key: "comic", label: "Comics" }, { key: "people", label: "People" }]} />
+          options={[{ key: "all", label: "All" }, { key: "anime", label: "Anime" }, { key: "manga", label: "Manga" }, { key: "novel", label: "Novels" }, { key: "people", label: "People" }]} />
       </View>
 
       <SectionList
         sections={sections}
-        keyExtractor={(item) => (item.person ? `person-${item.id}` : `${item.segment}-${item.id}`)}
+        keyExtractor={(item) => (item.person ? `person-${item.id}` : `${item.segment}-${item.id ?? `mal${item.idMal}`}`)}
         keyboardShouldPersistTaps="handled"
         renderSectionHeader={({ section }) => (
           <Text style={styles.section}>{section.title}</Text>
@@ -138,7 +142,7 @@ export default function SearchScreen({ navigation, route }) {
         ) : (
           <TouchableOpacity
             style={styles.row}
-            onPress={() => openDetail(navigation, item)}
+            onPress={() => openResult(item)}
           >
             {item.image ? (
               <Image source={{ uri: item.image }} style={styles.thumb} />
@@ -148,20 +152,36 @@ export default function SearchScreen({ navigation, route }) {
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
               <CreatorText item={item} style={styles.rowCreator} />
-              <Text style={styles.rowSub}>
-                {item.genre} · {releaseLabel(item)}
+              <Text style={styles.rowSub} numberOfLines={1}>
+                {[originLabel(item), item.genre, releaseLabel(item), item.source === "mal" && "MAL"].filter(Boolean).join(" · ")}
               </Text>
             </View>
           </TouchableOpacity>
         )}
         ListEmptyComponent={
-          status === "loading" ? <VoidmonLoading text="Searching…" style={{ marginTop: 28 }} />
+          status === "loading" ? <VoidmonLoading text="VoidPop is searching…" delay={0} style={{ marginTop: 28 }} />
           : status === "failed" ? <VoidmonTrouble what="Search" onRetry={retry} navigation={navigation} />
           : status === "done" ? <VoidmonEmpty pose="peeking" text="No matches found. Try the English or Japanese title." />
           : <Text style={styles.hint}>{HINTS[kind] || HINTS.all}</Text>
         }
+        ListHeaderComponent={source === "mal" && sections.length > 0
+          ? <Text style={styles.sourceNote}>From MyAnimeList while AniList catches its breath. Tap a title to open it.</Text>
+          : null}
         contentContainerStyle={{ paddingBottom: 30 }}
       />
+      {/* a MyAnimeList result: finding it on AniList (VoidPop's pages use AniList), Voidmon meanwhile */}
+      <Modal transparent visible={!!opening} animationType="fade" onRequestClose={() => { openRun.current++; setOpening(null); }}>
+        <View style={styles.openingBackdrop}>
+          <View style={styles.openingCard}>
+            {opening === "missing"
+              ? <VoidmonEmpty pose="peeking" text="VoidPop couldn't find this one on AniList, so it can't open here yet." />
+              : <VoidmonLoading text={`Opening ${opening || ""}…`} delay={0} />}
+            <TouchableOpacity onPress={() => { openRun.current++; setOpening(null); }} accessibilityRole="button">
+              <Text style={styles.openingCancel}>{opening === "missing" ? "OK" : "Cancel"}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -191,4 +211,8 @@ const makeStyles = (C) => StyleSheet.create({
   rowCreator: { color: C.orange, fontSize: 11, fontWeight: "600", marginTop: 2 },
   rowSub: { color: C.faint, fontSize: 11, marginTop: 2 },
   hint: { color: C.faint, textAlign: "center", marginTop: 40, paddingHorizontal: 30, fontSize: 13 },
+  sourceNote: { color: C.faint, fontSize: 12, paddingHorizontal: 16, paddingTop: 10 },
+  openingBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", alignItems: "center", justifyContent: "center", padding: 30 },
+  openingCard: { backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.border, paddingVertical: 16, paddingHorizontal: 20, alignItems: "center", minWidth: 240 },
+  openingCancel: { color: C.purple, fontWeight: "800", fontSize: 14, padding: 10 },
 });

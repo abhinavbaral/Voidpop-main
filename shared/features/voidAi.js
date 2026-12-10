@@ -1,13 +1,13 @@
 // Void AI's thinking that needs no phone, so it can be tested: what it knows about your library, the quick answers it
 // gives without a model, and the prompt it builds for one. The screen and the native model runtime live in the app.
 //
-// "Everything you track" means every kind: the Library (anime, manga, novels) and the shelf (movies, TV), each with
+// "Everything you track" means every kind: the Library (anime, manga, novels), each with
 // the Void Verdict you gave it.
 import { VERDICTS, kindOf } from "../backend/store.js";
 
-const KINDS = ["anime", "manga", "novel", "movie", "tv"];
-const SINGULAR = { anime: "anime", manga: "manga", novel: "novel", movie: "movie", tv: "TV show" };
-const PLURAL = { anime: "anime", manga: "manga", novel: "novels", movie: "movies", tv: "TV shows" };
+const KINDS = ["anime", "manga", "novel"];
+const SINGULAR = { anime: "anime", manga: "manga", novel: "novel" };
+const PLURAL = { anime: "anime", manga: "manga", novel: "novels" };
 
 const stamp = (v) => { const t = typeof v === "number" ? v : Date.parse(v || ""); return Number.isFinite(t) ? t : 0; };
 // a title goes into a line of a prompt: no newlines or bars (so a title can't pose as an instruction or a new row), and not too long
@@ -19,17 +19,13 @@ export function titleOf(item = {}) {
   return clean((typeof t === "string" ? t : null) || t?.english || t?.romaji || t?.userPreferred || item.name) || "Untitled";
 }
 
-// → [{ title, kind, status, verdict (a label or ""), at }] for the Library and the shelf together
-export function collectEntries({ library = {}, reviews = [], shelf = [] } = {}) {
+// → [{ title, kind, status, verdict (a label or ""), at }] for the Library
+export function collectEntries({ library = {}, reviews = [] } = {}) {
   const verdicts = new Map((reviews || []).map((r) => [`${r.segment}:${r.titleId}`, r.verdict]));
   const out = [];
   Object.entries(library || {}).forEach(([key, e]) => {
     if (!e?.item) return;
     out.push({ title: titleOf(e.item), kind: kindOf(e.item), status: String(e.status || "unknown").toLowerCase(), verdict: verdictLabel(verdicts.get(key)), at: stamp(e.updatedAt) });
-  });
-  (shelf || []).forEach((e) => {
-    if (!e?.item) return;
-    out.push({ title: titleOf(e.item), kind: e.item.segment === "tv" ? "tv" : "movie", status: String(e.status || "unknown").toLowerCase(), verdict: verdictLabel(e.review?.verdict), at: stamp(e.updatedAt) });
   });
   return out;
 }
@@ -106,7 +102,7 @@ export function buildModelPrompt(question, libraryContextText = "", history = []
     .slice(-6)
     .map((m) => `${m.role === "user" ? "User" : "Void AI"}: ${clean(m.text, 400)}`);
   return [
-    "You are Void AI, the friendly assistant inside Voidation/VoidPop, an anime, manga, novel, movie and series tracker.",
+    "You are Void AI, the friendly assistant inside VoidPop, an anime, manga and novel tracker.",
     "Be concise, useful and honest. Never invent library data, release dates, episode counts, catalogue facts, or personal preferences.",
     "Use only the supplied context for claims about this user's library. If context is missing, say so. Do not claim to have searched the internet.",
     "Do not reveal spoilers unless the user explicitly asks. Do not change library data; this assistant is read-only.",

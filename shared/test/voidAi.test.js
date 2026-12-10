@@ -1,4 +1,4 @@
-// Void AI's thinking: what it knows of your library (every kind, with verdicts), its quick answers, and the model prompt.
+// Void AI's thinking: what it knows of your library (anime, manga and novels, with verdicts), its quick answers, and the model prompt.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { memoryStorage } from "./helpers.js";
@@ -7,20 +7,17 @@ const v = await import("../features/voidAi.js");
 
 const T = Date.parse("2026-10-01T00:00:00Z");
 const lib = (...rows) => Object.fromEntries(rows.map(([seg, id, status, extra = {}, item = {}]) => [`${seg}:${id}`, { status, updatedAt: new Date(T + (extra.day || 0) * 864e5).toISOString(), item: { id, segment: seg, title: `${seg} ${id}`, ...item } }]));
-const film = (id, status, review, seg = "movie", day = 0) => ({ status, updatedAt: T + day * 864e5, review, item: { id, segment: seg, title: `${seg} ${id}` } });
 
-test("collectEntries: the Library and the shelf together, kinds told apart, verdicts attached", () => {
+test("collectEntries: the Library, kinds told apart, verdicts attached", () => {
   const e = v.collectEntries({
     library: lib(["anime", 1, "completed"], ["manga", 2, "watching"], ["manga", 3, "completed", {}, { format: "NOVEL", title: { english: "A Novel", romaji: "Shosetsu" } }]),
     reviews: [{ segment: "anime", titleId: 1, verdict: "peak" }, { segment: "manga", titleId: 3, verdict: "voidit" }],
-    shelf: [film("m1", "completed", { verdict: "divein" }), film("t1", "dropped", null, "tv")],
   });
   assert.deepEqual(e.map((x) => [x.title, x.kind, x.status, x.verdict]), [
     ["anime 1", "anime", "completed", "Peak"], ["manga 2", "manga", "watching", ""], ["A Novel", "novel", "completed", "Void It"],
-    ["movie m1", "movie", "completed", "Dive In"], ["tv t1", "tv", "dropped", ""],
   ]);
   assert.deepEqual(v.collectEntries({}), []);
-  assert.deepEqual(v.collectEntries({ library: { x: null, y: {} }, shelf: [null, {}] }), []); // junk rows are skipped
+  assert.deepEqual(v.collectEntries({ library: { x: null, y: {} } }), []); // junk rows are skipped
 });
 
 test("titles are cleaned: no newlines or bars (they can't pose as new prompt lines), and not endless", () => {
@@ -32,25 +29,25 @@ test("titles are cleaned: no newlines or bars (they can't pose as new prompt lin
 });
 
 const mixed = () => v.collectEntries({
-  library: lib(["anime", 1, "watching"], ["anime", 2, "completed"], ["anime", 3, "dropped"], ["manga", 4, "plan"], ["manga", 5, "completed", {}, { format: "NOVEL" }]),
-  shelf: [film("m1", "completed", { verdict: "peak" }), film("m2", "dropped"), film("m3", "plan"), film("t1", "rewatching", null, "tv")],
+  library: lib(["anime", 1, "watching"], ["anime", 2, "completed"], ["anime", 3, "dropped"], ["manga", 4, "plan"], ["manga", 5, "completed", {}, { format: "NOVEL" }],
+    ["manga", 6, "dropped"], ["manga", 7, "plan"], ["anime", 8, "rewatching"]),
 });
 
-test("summarize: counts every kind, so movies and TV are part of 'your library'", () => {
-  assert.equal(v.summarize(mixed()), "Your library has 9 titles (3 anime, 1 manga, 1 novel, 3 movies, 1 TV show): 1 watching, 4 completed, 2 planned and 2 dropped."); // completed: 2 anime, the novel, a movie, and a show being rewatched
+test("summarize: counts every kind", () => {
+  assert.equal(v.summarize(mixed()), "Your library has 8 titles (4 anime, 3 manga, 1 novel): 1 watching, 3 completed, 2 planned and 2 dropped."); // completed: 2 anime (one being rewatched) and the novel
   assert.equal(v.summarize([]), "Your library has 0 titles: 0 watching, 0 completed, 0 planned and 0 dropped.");
   assert.match(v.summarize(mixed().slice(0, 1)), /^Your library has 1 title \(1 anime\)/);
 });
 
-test("quick answers: lists and counts from your own library, movies and TV included", () => {
+test("quick answers: lists and counts from your own library", () => {
   const e = mixed();
-  assert.match(v.localReply("what have I dropped?", e), /• anime 3\n• movie m2 \(movie\)/);
-  assert.match(v.localReply("what's on my plan list", e), /^2 titles are on your Plan list:\n• manga 4 \(manga\)\n• movie m3 \(movie\)/);
+  assert.match(v.localReply("what have I dropped?", e), /• anime 3\n• manga 6 \(manga\)/);
+  assert.match(v.localReply("what's on my plan list", e), /^2 titles are on your Plan list:\n• manga 4 \(manga\)\n• manga 7 \(manga\)/);
   assert.match(v.localReply("what am I watching", e), /^1 entry is marked Watching\.\n\n• anime 1/);
   assert.match(v.localReply("what am I currently reading?", e), /marked Watching/);
   const done = v.localReply("what have I finished", e);
   assert.match(done, /Some completed titles:/);
-  assert.match(done, /• tv t1 \(TV show\)/);                                       // a rewatched show counts as completed
+  assert.match(done, /• anime 8/);                                                // a rewatched show counts as completed
   assert.equal(v.localReply("how many titles do I have", e), v.summarize(e));
   assert.match(v.localReply("hi", e), /^Hey! I'm Void AI\./);
   assert.match(v.localReply("What can you help me with?", e), /^Hey! I'm Void AI\./);  // the first starter prompt

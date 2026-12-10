@@ -70,6 +70,12 @@ async function getJson(url) {
   }
 }
 
+// One Jikan request in the same lane as the airing checks, so search and countdowns together stay within Jikan's
+// 3 a second (malSearch.js). null when it failed (offline, busy, not found).
+export function jikanGet(path) {
+  return throttled("jikan", () => getJson("https://api.jikan.moe/v4/" + path)).catch(() => null);
+}
+
 // answer for `k`: the saved one if young enough, else ask. Failures are saved briefly as null.
 async function cached(site, k, ask) {
   const hit = (await load())[k];

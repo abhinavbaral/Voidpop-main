@@ -106,7 +106,8 @@ export function useOffline() {
   return offline;
 }
 
-export function VoidmonTrouble({ what = "This page", onRetry, navigation, style }) {
+// message: what went wrong, when it's known ("AniList is busy. Try again in 40 s.")
+export function VoidmonTrouble({ what = "This page", onRetry, navigation, style, message }) {
   const { C } = useTheme();
   const offline = useOffline();
   const wasOffline = useRef(offline);
@@ -120,7 +121,7 @@ export function VoidmonTrouble({ what = "This page", onRetry, navigation, style 
     <VoidmonEmpty pose="sleeping" style={style}
       text={offline
         ? `You're offline. ${what} needs the internet, but your library and everything you've opened before still work.`
-        : "The server is slow or busy right now. It usually wakes up in a moment."}>
+        : message || "The server is slow or busy right now. It usually wakes up in a moment."}>
       <View style={{ flexDirection: "row", gap: 10, marginTop: 14, flexWrap: "wrap", justifyContent: "center" }}>
         {offline && navigation && (
           <TouchableOpacity onPress={() => navigation.navigate("Main", { screen: "Library" })}

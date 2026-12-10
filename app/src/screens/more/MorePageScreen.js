@@ -32,7 +32,6 @@ import { timeAgo } from "@voidpop/shared/backend/store";
 import Icon from "../../components/ui/Icon.js";
 import { SkeletonList } from "../../components/ui/Skeleton.js";
 import Voidmon, { VoidmonLoading } from "../../components/brand/Voidmon.js";
-import { LOGOS, applyAppIcon } from "../../components/brand/Brand.js";
 
 const NATIVE = Platform.OS !== "web";
 const AUTO_BACKUP = Platform.OS === "android"; // Android's folder picker (SAF)
@@ -177,30 +176,6 @@ function YourPeople({ styles, C, navigation }) {
   );
 }
 
-// Which logo the app shows (the home-screen icon needs a new build to change).
-function LogoSettings({ styles, C }) {
-  const { settings, update } = useSettings();
-  const { dark } = useTheme();
-  const current = settings.logo || "classic";
-  return (
-    <View style={[styles.card, { marginTop: 12 }]}>
-      <Text style={styles.cardTitle}>Logo</Text>
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-        {Object.entries(LOGOS).map(([key, l]) => {
-          const on = current === key;
-          return (
-            <TouchableOpacity key={key} onPress={() => { update("logo", key); applyAppIcon(key); }} accessibilityRole="radio" accessibilityState={{ selected: on }}
-              style={{ flex: 1, alignItems: "center", gap: 6, padding: 10, borderRadius: 12, borderWidth: 2, borderColor: on ? C.purple : C.border }}>
-              <Image source={dark ? l.dark : l.light} style={{ width: 56, height: 56 }} resizeMode="contain" />
-              <Text style={[styles.note, { textAlign: "center" }, on && { color: C.purple, fontWeight: "800" }]}>{l.label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 // Theme, like Mihon: System / Light / Dark, plus Pure black for dark.
 function ThemeSettings({ styles, C }) {
   const { pref, setPref, pureBlack, setPureBlack, dark, palette, setPalette, mode } = useTheme();
@@ -254,7 +229,6 @@ function Appearance({ styles, C }) {
         style={{ marginTop: 10, color: C.text, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 15 }} />
     </View>
     <ThemeSettings styles={styles} C={C} />
-    <LogoSettings styles={styles} C={C} />
     </>
   );
 }
@@ -656,7 +630,7 @@ function BadgePage({ styles, C }) {
         <Text style={{ color: tier.color, fontWeight: "900", fontSize: 20, marginTop: 6 }}>{tier.label.toUpperCase()}</Text>
         <Text style={[styles.cardTitle, { fontSize: 18, textAlign: "center" }]}>{tier.title}</Text>
         <Text style={styles.note}>{n.toLocaleString("en-US")} content consumed</Text>
-        <Text style={[styles.note, { fontSize: 12, textAlign: "center" }]}>{stats.anime} anime · {stats.manga} manga · {stats.novel} novels · {stats.movie} movies · {stats.tv} TV</Text>
+        <Text style={[styles.note, { fontSize: 12, textAlign: "center" }]}>{stats.anime} anime · {stats.manga} manga · {stats.novel} novels</Text>
         {next ? (
           <>
             <View style={{ width: "100%", height: 8, borderRadius: 4, backgroundColor: C.border, overflow: "hidden", marginTop: 6 }}>
@@ -699,7 +673,7 @@ function AniListPage({ styles, C }) {
 }
 
 const FAQ = [
-  ["Where is my library saved?", "On this phone. There is no account and nothing is uploaded. Use Data and storage to back it up."],
+  ["Where is my library saved?", "On this phone. An account is optional, and your library is uploaded only if you make a cloud backup. Use Data and storage to back it up to a file."],
   ["How do I move to a new phone?", "Copy the Voidpop folder (or one popv file) to the new phone, then tap Restore backup and choose the file."],
   ["Can I bring my AniList lists?", "Yes, two ways under More → AniList: sign in to keep them in sync both ways, or import once by username (public lists; nothing is changed on AniList)."],
   ["What does Delayed mean?", "The next episode was going to air earlier, and its date has since moved later. VoidPop shows the original date next to the new one."],
@@ -708,7 +682,7 @@ const FAQ = [
   ["Why doesn't a show have a countdown?", "It has finished airing, or the next episode's date hasn't been announced yet. Countdowns appear as soon as a date is announced."],
   ["What time zone are the airing times in?", "Yours. VoidPop converts every broadcast time to your phone's time zone."],
   ["What shows up in History?", "Episodes from the last 14 days for anime you mark Watching, Plan to Watch, On Hold, or Excited."],
-  ["Why no movies or web series?", "VoidPop focuses on anime, manga and novels."],
+  ["What can I track?", "Anime (from Japan, plus Korean animation, Chinese donghua and Taiwanese animation), manga, manhwa and manhua, and light and web novels. Anything an older version saved for movies or TV stays in your backups but isn't shown."],
 ];
 
 function Help({ styles, navigation }) {
@@ -757,7 +731,7 @@ function About({ styles, C }) {
         <Text style={[styles.cardTitle, { fontSize: 18, marginTop: 6 }]}>VoidPop</Text>
         <Text style={styles.note}>Version {VERSION}</Text>
         <Text style={[styles.note, { textAlign: "center", marginTop: 8 }]}>
-          An anime and manga tracker with live countdowns to the next episode and Void Verdicts instead of scores.
+          An anime, manga and novel tracker with live countdowns to the next episode and Void Verdicts instead of scores.
         </Text>
       </View>
       <View style={styles.card}>

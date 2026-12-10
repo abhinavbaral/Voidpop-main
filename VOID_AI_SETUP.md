@@ -1,6 +1,6 @@
 # Void AI: Android on-device assistant
 
-Void AI has been added as a new screen in the existing VoidPop/Voidation Android app. It is deliberately separate from the app's existing library implementation.
+Void AI has been added as a new screen in the existing VoidPop Android app. It is deliberately separate from the app's existing library implementation.
 
 ## What is included
 

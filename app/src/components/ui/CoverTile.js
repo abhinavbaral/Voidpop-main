@@ -1,5 +1,5 @@
 // FILE: app/src/components/ui/CoverTile.js — a cover at any size: the picture if there is one, else a coloured tile with the
-// title (games and comics have no pictures yet), else a plain tile.
+// title, else a plain tile.
 import { View, Text, Image } from "react-native";
 import { useTheme } from "../../context/ThemeContext.js";
 

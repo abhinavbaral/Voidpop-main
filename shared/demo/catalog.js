@@ -59,16 +59,7 @@ const CREATORS = {
   "Violet Evergarden": "Kyoto Animation", "Solo Leveling": "A-1 Pictures", "Haikyu!!": "Production I.G",
   "Link Click": "Studio LAN", "Mo Dao Zu Shi": "B.CMAY Pictures",
   "Heaven Official's Blessing": "Haoliners Animation League", "Lookism": "Studio Mir",
-  // movies & web series: production company
-  "Interstellar": "Syncopy", "Oppenheimer": "Syncopy", "Dune: Part Two": "Legendary Pictures",
-  "Spider-Man: Across the Spider-Verse": "Sony Pictures Animation", "3 Idiots": "Vinod Chopra Films",
-  "Dangal": "Aamir Khan Productions", "Parasite": "Barunson E&A", "Train to Busan": "Next Entertainment World",
-  "Spirited Away": "Studio Ghibli", "Your Name": "CoMix Wave Films", "Godzilla Minus One": "Toho",
-  "RRR": "DVV Entertainment", "Breaking Bad": "Sony Pictures Television", "Stranger Things": "21 Laps Entertainment",
-  "The Last of Us": "PlayStation Productions", "Arcane": "Fortiche", "Squid Game": "Siren Pictures",
-  "Crash Landing on You": "Studio Dragon", "Alice in Borderland": "Robot Communications",
-  "Sacred Games": "Phantom Films", "Panchayat": "The Viral Fever", "Money Heist": "Vancouver Media",
-  "Dark": "Wiedemann & Berg",
+  "Spirited Away": "Studio Ghibli", "Your Name": "CoMix Wave Films",
 };
 const MANGAKA = {
   "One Piece": "Eiichiro Oda", "Berserk": "Kentaro Miura", "Vagabond": "Takehiko Inoue",

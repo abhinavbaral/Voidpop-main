@@ -27,7 +27,7 @@ export function parseEpisodeTable(html) {
     const number = parseInt(clean(num[1]), 10);
     if (!Number.isFinite(number)) continue;
     const typeCell = row[2].match(/<td[^>]*class="[^"]*Type[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
-    const classes = (row[1].match(/class="([^"]*)"/i) || [, ""])[1].replace(/_/g, " ");
+    const classes = (row[1].match(/class="([^"]*)"/i)?.[1] || "").replace(/_/g, " ");
     const type = typeFromText(typeCell ? clean(typeCell[1]) : classes);
     if (type) out.push({ number, type });
   }
@@ -59,7 +59,7 @@ const NOT_SHOWS = new Set(["latest-updates"]);
 export function parseShowList(html) {
   const seen = new Set();
   const out = [];
-  for (const m of html.matchAll(/<a[^>]*href="(?:https?:\/\/[^"\/]*)?\/shows\/([^"\/?#]+)\/?"[^>]*>([\s\S]*?)<\/a>/gi)) {
+  for (const m of html.matchAll(/<a[^>]*href="(?:https?:\/\/[^"/]*)?\/shows\/([^"/?#]+)\/?"[^>]*>([\s\S]*?)<\/a>/gi)) {
     const slug = decodeURIComponent(m[1]);
     const name = clean(m[2]);
     if (!name || seen.has(slug) || NOT_SHOWS.has(slug)) continue;

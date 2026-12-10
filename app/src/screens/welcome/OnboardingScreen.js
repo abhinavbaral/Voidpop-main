@@ -22,7 +22,7 @@ import Voidmon, { VoidmonLoading } from "../../components/brand/Voidmon.js";
 
 const STEPS = 5;
 
-// what each verdict means, in words that fit a film, a show, a manga or a novel
+// what each verdict means, in words that fit an anime, a manga or a novel
 const VERDICT_INFO = {
   peak: { icon: "heart", sub: "An all-time favorite" }, // not a star: Void Verdicts replace star ratings
   divein: { icon: "check", sub: "Worth your time" },
@@ -93,7 +93,7 @@ export default function OnboardingScreen({ navigation }) {
       </View>
       <Guide pose="welcome" says="Hi, I'm Voidmon. I'll show you around." />
       <Text style={styles.h1}>Every story you love.{"\n"}All in one place.</Text>
-      <Text style={styles.p}>Track anime, manga, novels, movies and TV shows. Your own Void Verdicts, picks made from them and live countdowns. Everything stays on your phone.</Text>
+      <Text style={styles.p}>Track anime, manga and novels. Your own Void Verdicts, picks made from them and live countdowns. Everything stays on your phone.</Text>
     </View>,
     // 2. rating
     <View key="r">

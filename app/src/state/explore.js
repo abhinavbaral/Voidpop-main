@@ -5,11 +5,9 @@
 import { useSyncExternalStore } from "react";
 import { readKey, writeKey } from "@voidpop/shared/backend/storage";
 import { fetchAniList } from "@voidpop/shared/api/anilist";
-import { fetchCinema } from "@voidpop/shared/api/tmdb";
 import { loadExplorePools, knownKeys, loadVerdictSources, loadRecsLike, loadNewSeasons, loadAnimeOfTheYear, loadJumpBackIn, loadInProgress } from "@voidpop/shared/features/explore";
-import { loadCinemaPools, loadComingBooks, loadAwards, loadNewSeasonsTv, loadMostLoved } from "@voidpop/shared/features/exploreCinema";
+import { loadComingBooks, loadMostLoved } from "@voidpop/shared/features/exploreBooks";
 import { loadCommunityRows } from "@voidpop/shared/features/exploreCommunity";
-import { loadShelfPools } from "@voidpop/shared/features/exploreShelf";
 import { likeMix } from "@voidpop/shared/features/exploreMix";
 import { TILES, EXTRA, PICK_COUNT, viewTile, dedupe, poolFor, chosenSource, nextSource } from "@voidpop/shared/features/exploreTiles";
 
@@ -20,8 +18,8 @@ const LAST_KEY = "voidation:explore:last:v1"; // { tileKey: { title, subtitle, i
 
 let state = {
   pools: null, known: new Set(), community: null, aoty: null, mostLoved: null, trend: null, country: "JP",
-  verdicts: null, verdictSources: null, verdictChoice: {}, newSeasons: null, newSeasonsTv: null, jump: null, jumpFallback: [],
-  oscars: null, emmys: null, lovedFrom: "mixed", billboardSeed: Math.floor(Math.random() * 1e9), // a new Billboard title on every refresh
+  verdicts: null, verdictSources: null, verdictChoice: {}, newSeasons: null, jump: null, jumpFallback: [],
+  lovedFrom: "mixed", billboardSeed: Math.floor(Math.random() * 1e9), // a new Billboard title on every refresh
   seeds: {}, saved: {}, extra: {}, busy: {}, last: {},
 };
 const listeners = new Set();
@@ -46,13 +44,11 @@ function scheduleLast() {
 export const getExplore = () => state;
 export const useExplore = () => useSyncExternalStore((cb) => { listeners.add(cb); return () => listeners.delete(cb); }, () => state);
 
-// the pools load in parts (AniList, then movies and TV, then upcoming manga and novels): each part adds to what is there
+// the pools load in parts (AniList, then upcoming manga and novels): each part adds to what is there
 const EMPTY_POOLS = { trA: [], popA: [], popM: [], popN: [], coming: [] };
 const mergePools = (patch) => set({ pools: { ...(state.pools || EMPTY_POOLS), ...patch } });
-// one more page of a Reroll source: movies and TV from TMDB, everything else from AniList
-const fetchMore = (src, page) => (src.tmdb
-  ? fetchCinema(src.tmdb, { sort: src.sort, page }).then((r) => r.items)
-  : fetchAniList(src.segment, { sort: src.sort, perPage: 25, page, ...(src.tag ? { tag: src.tag } : {}) }).then((r) => r.items));
+// one more page of a Reroll source, from AniList
+const fetchMore = (src, page) => fetchAniList(src.segment, { sort: src.sort, perPage: 25, page, ...(src.tag ? { tag: src.tag } : {}) }).then((r) => r.items);
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const VERDICTS = ["peak", "divein", "onetime"];
@@ -65,10 +61,10 @@ const recsFor = async (source) => {
 const NO_VERDICTS = { peak: { source: null, items: [] }, divein: { source: null, items: [] }, onetime: { source: null, items: [] } };
 
 // each verdict tile: the title it is "like" (your choice from the last Reroll, else your most recent) and picks like it
-// Peak like One Piece: its own recommendations plus a few movies, series, anime, novels and manga that share its genres
+// Peak like One Piece: its own recommendations plus a few anime, manga and novels that share its genres
 const mixed = (source, recs) => {
   const p = state.pools || {};
-  return likeMix(source, recs, { anime: p.popA, manga: p.popM, novel: p.popN, movie: p.popMv, tv: p.popTv });
+  return likeMix(source, recs, { anime: p.popA, manga: p.popM, novel: p.popN });
 };
 async function buildVerdicts() {
   const sources = state.verdictSources || {};
@@ -89,8 +85,7 @@ export async function refreshPersonal() {
     knownKeys().then((known) => set({ known })).catch(() => {}),
     loadVerdictSources().then((verdictSources) => { set({ verdictSources }); return buildVerdicts(); }).catch(() => set({ verdicts: state.verdicts || NO_VERDICTS })),
     loadNewSeasons().then((newSeasons) => set({ newSeasons })).catch(() => set({ newSeasons: state.newSeasons || [] })),
-    loadNewSeasonsTv().then((newSeasonsTv) => set({ newSeasonsTv })).catch(() => set({ newSeasonsTv: state.newSeasonsTv || [] })),
-    loadJumpBackIn().then((jump) => set({ jump })).catch(() => set({ jump: state.jump || { anime: [], manga: [], tv: [] } })),
+    loadJumpBackIn().then((jump) => set({ jump })).catch(() => set({ jump: state.jump || { anime: [], manga: [] } })),
     loadInProgress().then((jumpFallback) => set({ jumpFallback })).catch(() => {}),
   ]);
 }
@@ -128,22 +123,18 @@ export async function initExplore() {
   }
   set({ billboardSeed: Math.floor(Math.random() * 1e9) }); // every refresh shows a different Billboard title
   const lovedAnime = fetchAniList("anime", { sort: "loved", perPage: 50 }).then((r) => r.items).catch(() => []);
-  const cinema = loadCinemaPools().then((c) => { mergePools(c); return c; }).catch(() => ({}));
   await Promise.all([
     loadExplorePools({ extras: false }).then((pools) => mergePools(pools)).then(topUpPools).catch(() => mergePools({})),
-    cinema.then(() => topUpPools()),
     loadComingBooks().then(mergePools).catch(() => {}),
-    loadShelfPools().then(mergePools).catch(() => {}), // games and comics (sample catalogue until the server exists)
-    loadAwards().then((a) => set({ oscars: a.oscars, emmys: a.emmys })).catch(() => set({ oscars: state.oscars || [], emmys: state.emmys || [] })),
     loadAnimeOfTheYear().then((aoty) => set({ aoty })).catch(() => set({ aoty: state.aoty || [] })),
     // Best out there, Popular in town and Most loved from the community's verdicts (null with no server: they fall back or hide)
     loadCommunityRows().then((community) => set({ community })).catch(() => {}),
-    // Most loved: the VoidPop community once it has enough verdicts, until then a mix of everything's most loved
-    Promise.all([lovedAnime, cinema]).then(([la, c]) => loadMostLoved(la, c.topMv || [], c.topTv || []))
+    // Most loved: the VoidPop community once it has enough verdicts, until then a mix of anime, manga and novels
+    lovedAnime.then((la) => loadMostLoved(la))
       .then((r) => set({ mostLoved: r.items, lovedFrom: r.from }))
       .catch(async () => set({ mostLoved: state.mostLoved || (await lovedAnime) })),
     loadTrend(state.country),
-    refreshPersonal().then(() => (state.verdictSources ? buildVerdicts() : null)), // again, now that movies and TV are in the pools
+    refreshPersonal().then(() => (state.verdictSources ? buildVerdicts() : null)), // again, now that the pools are in
   ]);
 }
 

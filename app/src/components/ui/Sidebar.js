@@ -63,8 +63,9 @@ export default function Sidebar({
                 </TouchableOpacity>
               </View>
 
-              <Text style={{ color: C.text, fontSize: 15, fontWeight: "800", marginTop: 16, marginBottom: 8 }}>Type</Text>
-              <View style={{ flexDirection: "row", gap: 8 }}>
+              {/* Type: only when the screen doesn't already show it (Browse has its own tabs) */}
+              {segments?.length > 0 && <Text style={{ color: C.text, fontSize: 15, fontWeight: "800", marginTop: 16, marginBottom: 8 }}>Type</Text>}
+              {segments?.length > 0 && <View style={{ flexDirection: "row", gap: 8 }}>
                 {segments.map((sg) => {
                   const on = segment === sg.key;
                   return (
@@ -75,7 +76,7 @@ export default function Sidebar({
                     </TouchableOpacity>
                   );
                 })}
-              </View>
+              </View>}
 
               {sections.map((sec) => <Section key={sec.label} sec={sec} C={C} />)}
             </ScrollView>
