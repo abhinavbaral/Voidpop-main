@@ -3,7 +3,8 @@
 // minutes per episode (no scores or counts).
 // Country switch: all, Japan, Korea, China.
 import { useEffect, useState } from "react";
-import { View, Text, Image, FlatList, Pressable, TouchableOpacity, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Text, FlatList, Pressable, TouchableOpacity, StyleSheet, useWindowDimensions } from "react-native";
+import Cover from "../../components/ui/Cover.js";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fetchAniList } from "@voidpop/shared/api/anilist";
 import { useTheme } from "../../context/ThemeContext.js";
@@ -72,7 +73,7 @@ export default function TrendsScreen({ navigation, route }) {
             renderItem={({ item, index: k }) => (
               <Pressable onPress={() => openDetail(navigation, item)} accessibilityRole="button" accessibilityLabel={item.title}
                 style={{ width: cardW, height: cardW * 1.45, borderRadius: 22, overflow: "hidden", opacity: k === index ? 1 : 0.55, backgroundColor: C.card }}>
-                {item.image ? <Image source={{ uri: item.image }} style={{ width: "100%", height: "100%" }} /> : null}
+                <Cover item={item} style={{ width: "100%", height: "100%" }} />
                 <View style={styles.rankBadge}><Text style={styles.rankText}>#{k + 1}</Text></View>
               </Pressable>
             )}

@@ -847,6 +847,22 @@ export async function fillKinds(found) {
   return n;
 }
 
+// A Library title's picture, when its saved one was missing or stopped loading (covers.js found a working one).
+// found: { "anime:1": { image, imageSmall } }. Replaces the saved picture: the old one is the one that failed.
+// Returns how many changed.
+export async function fillCovers(found) {
+  const db = await load();
+  let n = 0;
+  for (const [key, f] of Object.entries(found || {})) {
+    const e = db.library[key];
+    if (!e || !f?.image || e.item.image === f.image) continue;
+    e.item = { ...e.item, image: f.image, imageSmall: f.imageSmall || f.image };
+    n++;
+  }
+  if (n) await save();
+  return n;
+}
+
 /* ---------- tiers ---------- */
 
 // Ranks, by Content consumed: everything you have finished, whatever it is (anime, manga and

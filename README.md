@@ -28,6 +28,8 @@ VoidPop is made for three kinds of title, and where they come from:
 - **Your verdict** instead of a number: Peak / Dive In / One Time / Void It, plus up to
   three vibes, shareable as an image card
 - **Explore, Browse and Search** by origin (Japan, Korea, China, Taiwan), genre, season, year and popularity.
+  Every title shows a cover: if its picture won't load, VoidPop finds AniList's current one or MyAnimeList's, and
+  at the very least draws one from the title.
   Search asks AniList, and MyAnimeList while AniList is busy (it allows 30 requests a minute): Voidmon keeps
   searching instead of giving up.
   Search results and title pages say what a title is: Korean animation, Chinese donghua, Manhwa, Light novel, Web novel…

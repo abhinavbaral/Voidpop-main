@@ -11,6 +11,15 @@ An update only reaches phones whose installed `version` equals the one in `app/a
 Anything that adds or upgrades a package with native code needs a new build and a new `version`; publishing it as an
 update would crash phones on the old version, and with a new `version` they never receive it.
 
+## Building the APK
+
+EAS must build from `app/`, not the repo root. From the root there is no `app.json` and no `main` entry, so Expo
+falls back to `node_modules/expo/AppEntry.js` and stops with **Unable to resolve module ../../App**.
+
+- Terminal, from the repo root: `npm run build:apk` (preview APK) or `npm run build:aab` (production, Play Store).
+  Both `cd app` first. By hand: `cd app` then `eas build --platform android --profile preview`.
+- Builds started on expo.dev from GitHub: project settings > GitHub > **Base directory** must be `app`.
+
 ## One-time setup
 
 1. expo.dev > Account settings > Access tokens > create a token. On GitHub, repo `abhinavbaral/voidation` > Settings > Secrets and

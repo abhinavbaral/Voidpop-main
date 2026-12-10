@@ -2,7 +2,8 @@
 // corner (like Spotify's Search page). The titles are fixed; the cover is the
 // first show of the tile's current picks. Tapping a tile opens its category.
 import { useMemo } from "react";
-import { View, Text, Image, Pressable, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Text, Pressable, StyleSheet, useWindowDimensions } from "react-native";
+import Cover from "../ui/Cover.js";
 import { TILES, viewTile } from "@voidpop/shared/features/exploreTiles";
 
 const GAP = 12;
@@ -10,14 +11,13 @@ const PAD = 14;
 
 function Tile({ v, width, onPress }) {
   const cover = v.items?.[0];
-  const src = cover ? cover.imageSmall || cover.image : null;
   const empty = !v.loading && !v.items?.length;
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={`${v.title}${v.subtitle ? `, ${v.subtitle}` : ""}. Opens the list`}
       style={({ pressed }) => [styles.tile, { width, backgroundColor: v.color }, empty && { opacity: 0.7 }, pressed && { opacity: 0.85 }]}>
       <Text style={[styles.title, v.title.length > 26 && { fontSize: 14 }]} numberOfLines={4}>{v.title}</Text>
       {v.subtitle ? <Text style={styles.sub} numberOfLines={2}>{v.subtitle}</Text> : null}
-      {src ? <Image source={{ uri: src }} style={styles.cover} resizeMethod="resize" accessibilityElementsHidden importantForAccessibility="no" /> : null}
+      {cover ? <Cover item={cover} small style={styles.cover} resizeMethod="resize" accessibilityElementsHidden importantForAccessibility="no" /> : null}
     </Pressable>
   );
 }

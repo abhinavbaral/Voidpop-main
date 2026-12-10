@@ -3,7 +3,7 @@
 // page, the title, genres, two lines of story, and two buttons:
 // "My list" (adds it to Plan to Watch, or says where it already is) and Info.
 // It is a trending anime (never manga or a novel).
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { View, Text, Image, Pressable, StyleSheet, useWindowDimensions } from "react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
@@ -13,12 +13,15 @@ import { dayLabel, airTime, formatCountdown } from "@voidpop/shared/lib/format";
 import { useNow } from "@voidpop/shared/lib/useNow";
 import { useTheme } from "../../context/ThemeContext.js";
 import Icon from "../ui/Icon.js";
+import Cover from "../ui/Cover.js";
 
 export default function Billboard({ item, onOpen }) {
   const { C } = useTheme();
   const { user } = useAuth();
   const { width } = useWindowDimensions();
   const [status, setStat] = useState(null);
+  const [bannerFailed, setBannerFailed] = useState(false); // then the cover fills the space instead
+  useEffect(() => { setBannerFailed(false); }, [item?.id, item?.banner]); // the next title gets its own banner
   const now = useNow(60000);
   const read = useCallback(() => {
     if (!item) return;
@@ -47,7 +50,10 @@ export default function Billboard({ item, onOpen }) {
     <View style={{ marginTop: 12 }}>
       <Pressable onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={`${item.title}. Open`}>
         <View style={{ height, backgroundColor: item.color || undefined }}>
-          {item.banner ? <Image source={{ uri: item.banner }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+          {/* the wide banner; a title without one (or whose banner won't load) shows its cover, never a blank block */}
+          {item.banner && !bannerFailed
+            ? <Image source={{ uri: item.banner }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setBannerFailed(true)} />
+            : <Cover item={item} style={StyleSheet.absoluteFill} resizeMode="cover" />}
           {/* fade into the page at the bottom so the title sits on the page colour */}
           <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
             <Defs>

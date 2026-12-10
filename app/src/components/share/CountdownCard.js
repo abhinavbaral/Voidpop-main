@@ -1,6 +1,7 @@
 // One followed show: poster, title (+ Japanese title), next episode with a big
 // DAY / HOURS / MINS / SECS countdown, and your pending episodes with +1.
-import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { countdownParts, dayLabel, airTime } from "@voidpop/shared/lib/format";
 import { nextToWatch } from "@voidpop/shared/backend/store";
 import { useTheme } from "../../context/ThemeContext.js";
@@ -15,7 +16,7 @@ export default function CountdownCard({ show, now, clock24, onPlus, onOpen, widt
   return (
     <View style={[styles.card, width ? { width } : null]}>
       <TouchableOpacity onPress={() => onOpen(item)}>
-        {item.image ? <Image source={{ uri: item.image }} style={styles.poster} /> : <View style={styles.poster} />}
+        <Cover item={item} small style={styles.poster} />
       </TouchableOpacity>
       <View style={{ flex: 1, minWidth: 0 }}>
         <TouchableOpacity onPress={() => onOpen(item)}>

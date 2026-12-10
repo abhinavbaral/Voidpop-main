@@ -335,6 +335,8 @@ export async function fetchDiscussions(id) {
 
 // Statistics → "Your people": the demo only knows each title's studio or mangaka.
 export async function fetchKinds() { return {}; }
+// the demo's covers are all in its catalog: nothing to look up
+export async function fetchCovers() { return {}; }
 
 export async function fetchCredits(ids) {
   await wait(150);

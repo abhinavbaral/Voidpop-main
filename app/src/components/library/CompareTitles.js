@@ -5,7 +5,8 @@
 // with several titles gets a short total. Nothing here is a score.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
-import { View, Text, Image, Modal, FlatList, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, Modal, FlatList, TextInput, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { fetchAniList } from "@voidpop/shared/api/anilist";
 import { getLibrary, getReviews, statusesFor, totalFor, isDone, kindOf, VERDICTS } from "@voidpop/shared/backend/store";
 import { fillerFor, fillerSummary } from "@voidpop/shared/features/fillers";
@@ -135,7 +136,7 @@ export default function CompareTitles() {
           <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "center", gap: 6, width: "100%" }}>
             {g.map((t, n) => (
               <View key={t.key} style={{ width: w }}>
-                <Image source={{ uri: t.item.image }} style={styles.poster} accessibilityLabel={t.item.title} />
+                <Cover item={t.item} style={styles.poster} accessibilityLabel={t.item.title} />
                 <TouchableOpacity style={styles.remove} onPress={() => remove(i, t.key)} accessibilityRole="button" accessibilityLabel={`Remove ${t.item.title}`} hitSlop={6}>
                   <Text style={{ color: "#fff", fontWeight: "900", fontSize: 12 }}>×</Text>
                 </TouchableOpacity>
@@ -218,7 +219,7 @@ export default function CompareTitles() {
               return (
                 <TouchableOpacity style={[styles.pick, blocked && { opacity: 0.4 }]} onPress={() => !blocked && toggle(r.item)} accessibilityRole="button"
                   accessibilityState={{ selected: picked, disabled: blocked }} accessibilityLabel={`${r.item.title}. ${sub || ""}. ${picked ? "Chosen. Tap to remove" : "Tap to add"}`}>
-                  <Image source={{ uri: r.item.imageSmall || r.item.image }} style={styles.thumb} />
+                  <Cover item={r.item} small style={styles.thumb} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: C.text, fontWeight: "700" }} numberOfLines={1}>{r.item.title}</Text>
                     <Text style={{ color: C.faint, fontSize: 12 }}>{sub}</Text>

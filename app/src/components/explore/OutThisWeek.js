@@ -4,7 +4,8 @@
 // latest premieres. Same as the website. Drawn inside Schedule's scroll view;
 // refreshKey changes when Schedule is pulled to refresh.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet, useWindowDimensions } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet, useWindowDimensions } from "react-native";
+import Cover from "../ui/Cover.js";
 import { loadMonthPremieres, monthGrid, dayKey, loadAiringWeek, loadLatestPremieres } from "@voidpop/shared/features/upcoming";
 import { getExcited, toggleExcited } from "@voidpop/shared/backend/store";
 import { useAuth } from "@voidpop/shared/backend/AuthContext";
@@ -86,9 +87,7 @@ export default function OutThisWeek({ navigation, refreshKey = 0 }) {
                 style={[styles.cell, { width: cell, height: cell }, items.length > 0 && styles.cellHas, on && { borderColor: C.purple, borderWidth: 2 }]}
                 accessibilityLabel={`${d.toDateString()}: ${items.length} premieres`}>
                 <Text style={[styles.num, isToday && { color: C.orange }, items.length > 0 && { color: C.text }]}>{d.getDate()}</Text>
-                {items.length > 0 && (items[0].image
-                  ? <Image source={{ uri: items[0].image }} style={styles.cellImg} />
-                  : <View style={styles.dot} />)}
+                {items.length > 0 && <Cover item={items[0]} small style={styles.cellImg} />}
                 {items.length > 1 && <Text style={styles.more}>+{items.length - 1}</Text>}
               </TouchableOpacity>
             );
@@ -103,7 +102,7 @@ export default function OutThisWeek({ navigation, refreshKey = 0 }) {
               return (
                 <View key={item.id} style={styles.row}>
                   <TouchableOpacity style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 10 }} onPress={() => open(item)}>
-                    {item.image ? <Image source={{ uri: item.image }} style={styles.thumb} /> : <View style={styles.thumb} />}
+                    <Cover item={item} small style={styles.thumb} />
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle} numberOfLines={2}>{item.title}</Text>
                       <Text style={styles.rowSub} numberOfLines={1}>{[item.format?.replace("_", " "), item.creator, hypeLabel(item.popularity)].filter(Boolean).join(" · ")}</Text>
@@ -142,7 +141,7 @@ export default function OutThisWeek({ navigation, refreshKey = 0 }) {
         ) : week[weekDay].map((s) => (
           <TouchableOpacity key={`${s.item.id}-${s.episode}`} style={styles.calRow} onPress={() => open(s.item)}>
             <Text style={styles.calTime}>{airTime(s.airingAt, clock24)}</Text>
-            {s.item.image ? <Image source={{ uri: s.item.image }} style={styles.thumb} /> : <View style={styles.thumb} />}
+            <Cover item={s.item} small style={styles.thumb} />
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle} numberOfLines={2}>{s.item.title}</Text>
               <Text style={styles.rowSub} numberOfLines={1}>{[`Episode ${s.episode}${s.item.episodes ? ` of ${s.item.episodes}` : ""}`, s.item.format?.replace("_", " ")].filter(Boolean).join(" · ")}</Text>

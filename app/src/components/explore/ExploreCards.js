@@ -8,6 +8,7 @@
 //                                 (passed in as `extra`); nothing to catch up on, hidden when there are none
 import { useCallback, useEffect, useRef, useState } from "react";
 import { View, Text, Image, ScrollView, Pressable, StyleSheet, useWindowDimensions } from "react-native";
+import Cover from "../ui/Cover.js";
 import { useFocusEffect } from "@react-navigation/native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
 import { getLibrary, getExcited, yourShows, onDataChange, noteAiring, behindBy, nextToWatch, setProgress, setStatus, addReview } from "@voidpop/shared/backend/store";
@@ -68,7 +69,7 @@ export function NewEpisodeCards({ onOpen }) {
                 <Text style={s.epSub}>Up next: Episode {nextEp}</Text>
               </View>
             </View>
-            {item.image ? <Image source={{ uri: item.image }} style={s.epPoster} /> : null}
+            <Cover item={item} small style={s.epPoster} />
           </Pressable>
         );
       })}
@@ -167,7 +168,7 @@ export function Countdowns({ onOpen, mode = "up", extra }) {
                 // no banner: the cover sits on the right on its own colour, never stretched or blurred
                 <>
                   <View style={[StyleSheet.absoluteFill, { backgroundColor: readableAccent(item.color, C.purple) }]} />
-                  <Image source={{ uri: item.image }} style={s.tickCover} />
+                  <Cover item={item} style={s.tickCover} />
                 </>
               ) : null}
               <Fade id={`f${item.id}`} />
@@ -235,9 +236,7 @@ export function LatestAnnouncement({ onOpen, onMore }) {
       </View>
       <Pressable onPress={() => onOpen(item)} accessibilityRole="button" accessibilityLabel={`${item.title}, newly announced`}
         style={[s.annCard, { backgroundColor: C.card, borderColor: C.border }]}>
-        {item.image
-          ? <Image source={{ uri: item.image }} style={s.annPoster} />
-          : <View style={[s.annPoster, { backgroundColor: C.border }]} />}
+        <Cover item={item} style={s.annPoster} />
         <View style={{ flex: 1, justifyContent: "center", gap: 3 }}>
           <Text style={{ color: C.text, fontSize: 15, fontWeight: "800" }} numberOfLines={2}>{item.title}</Text>
           <Text style={{ color: C.faint, fontSize: 12 }} numberOfLines={1}>

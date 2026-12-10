@@ -2,7 +2,8 @@
 //   WatchOrder    the franchise in release order (anime), with your status
 //   Discussions   AniList forum threads, opening in the browser
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { useFocusEffect } from "@react-navigation/native";
 import { fetchWatchOrder } from "@voidpop/shared/api/anilist";
 import { getLibrary, statusesFor } from "@voidpop/shared/backend/store";
@@ -33,7 +34,7 @@ export function WatchOrder({ item, navigation, finder = false }) {
         return (
           <TouchableOpacity key={it.id} disabled={here} onPress={() => openDetail(navigation, it)} style={[styles.row, here && { backgroundColor: C.card }]}>
             <Text style={styles.num}>{i + 1}</Text>
-            {it.image ? <Image source={{ uri: it.image }} style={styles.thumb} /> : <View style={[styles.thumb, { backgroundColor: C.border }]} />}
+            <Cover item={it} small style={styles.thumb} />
             <View style={{ flex: 1 }}>
               <Text style={[styles.rowTitle, here && { color: C.purple }]} numberOfLines={2}>{it.title}</Text>
               <Text style={styles.faint}>{[it.orderLabel, FORMAT[it.format] || it.format, yearOf(it), here ? "You're here" : null].filter(Boolean).join(" · ")}</Text>

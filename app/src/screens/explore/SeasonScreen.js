@@ -2,7 +2,8 @@
 // with countdown badges and one-tap Plan to Watch. ‹ › moves between seasons.
 // Sort by hype (most followed), trending, soonest or A–Z; grid or list view.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, Image, FlatList, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, FlatList, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../../components/ui/Cover.js";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { useAuth } from "@voidpop/shared/backend/AuthContext";
@@ -128,7 +129,7 @@ export default function SeasonScreen({ navigation }) {
             if (list) {
               return (
                 <TouchableOpacity onPress={() => openDetail(navigation, it)} style={styles.row}>
-                  {it.image ? <Image source={{ uri: it.image }} style={styles.thumb} /> : <View style={[styles.thumb, { backgroundColor: C.border }]} />}
+                  <Cover item={it} small style={styles.thumb} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowTitle} numberOfLines={2}>{it.title}</Text>
                     <Text style={styles.rowSub} numberOfLines={1}>{[it.format?.replace("_", " "), it.creator].filter(Boolean).join(" · ")}</Text>

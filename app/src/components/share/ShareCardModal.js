@@ -2,7 +2,8 @@
 // VoidPop branding), captures it as an image, and opens the share sheet.
 
 import { useRef, useState } from "react";
-import { Modal, View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { VERDICTS } from "@voidpop/shared/backend/store";
 import { shareCardImage } from "../../services/shareCard";
 import { notify } from "../../services/notify";
@@ -37,7 +38,7 @@ export default function ShareCardModal({ visible, item, review, onClose }) {
           <View style={styles.cardOuter}>
             <View style={{ flexDirection: "row", gap: 12 }}>
               {item.image && (
-                <Image source={{ uri: item.image }} style={styles.poster} />
+                <Cover item={item} style={styles.poster} />
               )}
               <View style={{ flex: 1, justifyContent: "center" }}>
                 <Text style={styles.title} numberOfLines={2}>{item.title}</Text>

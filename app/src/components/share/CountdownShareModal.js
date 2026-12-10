@@ -1,7 +1,8 @@
 // Share a countdown as an image: "Solo Leveling · Episode 7 · in 2d 4h",
 // with the full air time and time zone for friends elsewhere.
 import { useRef, useState } from "react";
-import { Modal, View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { Modal, View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { formatCountdown, shareAirTime } from "@voidpop/shared/lib/format";
 import { useSettings } from "@voidpop/shared/backend/SettingsContext";
 import { shareCardImage } from "../../services/shareCard";
@@ -34,7 +35,7 @@ export default function CountdownShareModal({ visible, item, next, onClose }) {
         <View ref={shotRef} collapsable={false} style={styles.cardWrap}>
           <View style={styles.card}>
             <View style={{ flexDirection: "row", gap: 14 }}>
-              {item.image && <Image source={{ uri: item.image }} style={styles.poster} />}
+              <Cover item={item} style={styles.poster} />
               <View style={{ flex: 1, justifyContent: "center" }}>
                 <Text style={styles.title} numberOfLines={3}>{item.title}</Text>
                 <Text style={styles.sub}>Episode {next.episode}{item.episodes ? ` of ${item.episodes}` : ""}</Text>

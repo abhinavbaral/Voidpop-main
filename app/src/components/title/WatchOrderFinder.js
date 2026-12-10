@@ -3,7 +3,8 @@
 // Titan Season 3" and you still get Season 1, Season 2, OVAs, Season 3, …,
 // the movies). Uses the same watch order as every anime's page.
 import { useEffect, useState } from "react";
-import { View, Text, TextInput, Image, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { fetchAniList } from "@voidpop/shared/api/anilist";
 import { useTheme } from "../../context/ThemeContext.js";
 import { WatchOrder } from "./TitleExtras.js";
@@ -52,7 +53,7 @@ export default function WatchOrderFinder({ navigation }) {
         results.map((it) => (
           <TouchableOpacity key={it.id} onPress={() => setPicked(it)} style={styles.row} accessibilityRole="button"
             accessibilityLabel={`Watch order for ${it.title}`}>
-            {it.image ? <Image source={{ uri: it.image }} style={styles.thumb} /> : <View style={[styles.thumb, { backgroundColor: C.border }]} />}
+            <Cover item={it} small style={styles.thumb} />
             <View style={{ flex: 1 }}>
               <Text style={styles.title} numberOfLines={2}>{it.title}</Text>
               <Text style={styles.note}>{[it.format?.replace("_", " "), it.date?.slice(0, 4)].filter(Boolean).join(" · ")}</Text>

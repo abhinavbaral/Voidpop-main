@@ -3,7 +3,8 @@
 // useful). Open it, or ask for another one. Never picks the same title twice
 // in a row.
 import { useEffect, useState } from "react";
-import { Modal, View, Text, Image, Pressable, TouchableOpacity, StyleSheet } from "react-native";
+import { Modal, View, Text, Pressable, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { totalFor } from "@voidpop/shared/backend/store";
 import { useTheme } from "../../context/ThemeContext.js";
 import Voidmon from "../brand/Voidmon.js";
@@ -31,7 +32,7 @@ export default function PickForMe({ visible, entries, onOpen, onClose }) {
           </View>
           <View style={{ flexDirection: "row", gap: 14, marginTop: 14 }}>
             <View style={styles.cover}>
-              {item.image ? <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} /> : null}
+              <Cover item={item} small style={StyleSheet.absoluteFill} />
             </View>
             <View style={{ flex: 1, minWidth: 0, justifyContent: "center", gap: 4 }}>
               <Text style={{ color: C.text, fontWeight: "900", fontSize: 18 }} numberOfLines={3}>{item.title}</Text>

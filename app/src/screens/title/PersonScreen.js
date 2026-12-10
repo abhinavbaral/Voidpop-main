@@ -3,6 +3,7 @@
 // open that title.
 import { useEffect, useState } from "react";
 import { View, Text, Image, ScrollView, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../../components/ui/Cover.js";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { fetchPerson } from "@voidpop/shared/api/anilist";
 import { yearOf } from "@voidpop/shared/lib/format";
@@ -53,14 +54,14 @@ export default function PersonScreen({ route, navigation }) {
                   <Text style={styles.rowTitle} numberOfLines={1}>{r.character.name}</Text>
                   <Text style={styles.rowSub} numberOfLines={1}>{r.role} · {r.item.title}{yearOf(r.item) ? ` (${yearOf(r.item)})` : ""}</Text>
                 </View>
-                {r.item.image ? <Image source={{ uri: r.item.image }} style={styles.poster} /> : null}
+                <Cover item={r.item} small style={styles.poster} />
               </TouchableOpacity>
             ))}
 
             {p.work.length > 0 && <Text style={styles.section}>Staff work</Text>}
             {p.work.map((w, i) => (
               <TouchableOpacity key={`${w.item.id}-${i}`} style={styles.row} onPress={() => openDetail(navigation, w.item)}>
-                {w.item.image ? <Image source={{ uri: w.item.image }} style={styles.charImg} /> : <View style={[styles.charImg, { backgroundColor: C.border }]} />}
+                <Cover item={w.item} small style={styles.charImg} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle} numberOfLines={1}>{w.item.title}</Text>
                   <Text style={styles.rowSub} numberOfLines={1}>{w.role}{yearOf(w.item) ? ` · ${yearOf(w.item)}` : ""}</Text>

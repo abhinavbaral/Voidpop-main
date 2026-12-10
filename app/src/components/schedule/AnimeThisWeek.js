@@ -4,7 +4,8 @@
 // with episodes from before this week that you still haven't watched; they stay until you watch them.
 // Drawn inside Schedule's scroll view; refreshKey changes when Schedule is pulled to refresh.
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
-import { View, Text, Image, TouchableOpacity, StyleSheet } from "react-native";
+import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { loadAnimeThisWeek, dayKey } from "@voidpop/shared/features/upcoming";
 import { buildAnimeWeek } from "@voidpop/shared/features/animeWeek";
 import { getLibrary, getExcited, toggleExcited, onDataChange } from "@voidpop/shared/backend/store";
@@ -32,7 +33,7 @@ const Row = memo(function Row({ r, now, clock24, excited, onOpen, onExcite, C, s
   return (
     <TouchableOpacity style={styles.row} onPress={() => onOpen(item)} accessibilityRole="button">
       <Text style={styles.time}>{airTime(r.airingAt, clock24)}</Text>
-      {item.image ? <Image source={{ uri: item.image }} style={styles.thumb} /> : <View style={styles.thumb} />}
+      <Cover item={item} small style={styles.thumb} />
       <View style={{ flex: 1 }}>
         <Text style={styles.rowTitle} numberOfLines={2}>{item.title}</Text>
         <Text style={styles.rowSub} numberOfLines={1}>{sub}</Text>
@@ -91,7 +92,7 @@ export default function AnimeThisWeek({ navigation, refreshKey = 0 }) {
           <Text style={styles.day}>Aired earlier · not watched yet</Text>
           {week.earlier.map(({ item, earlier }) => (
             <TouchableOpacity key={item.id} style={styles.row} onPress={() => open(item)} accessibilityRole="button">
-              {item.image ? <Image source={{ uri: item.image }} style={styles.thumb} /> : <View style={styles.thumb} />}
+              <Cover item={item} small style={styles.thumb} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.rowTitle} numberOfLines={2}>{item.title}</Text>
                 <Text style={[styles.state, { color: C.orange }]}>{earlier} episode{earlier === 1 ? "" : "s"} from before this week</Text>

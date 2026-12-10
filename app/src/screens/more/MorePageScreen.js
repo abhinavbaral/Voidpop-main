@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ScrollView, View, Text, TextInput, TouchableOpacity, Pressable, Switch, StyleSheet, Share, Alert, Linking, Platform, Image,
 } from "react-native";
+import Cover from "../../components/ui/Cover.js";
 import { fetchAniListUserList, cacheSize, cacheClear } from "@voidpop/shared/api/anilist";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useNavigation, useRoute } from "@react-navigation/native";
@@ -159,7 +160,7 @@ function YourPeople({ styles, C, navigation }) {
               </View>
               <View style={{ flexDirection: "row" }}>
                 {r.titles.slice(0, 3).map((t, k) => (
-                  <Image key={`${t.segment}${t.id}`} source={t.image ? { uri: t.image } : undefined}
+                  <Cover key={`${t.segment}${t.id}`} item={t} small
                     style={{ width: 26, height: 38, borderRadius: 4, marginLeft: k ? -8 : 0, borderWidth: 1, borderColor: C.card, backgroundColor: C.border }} />
                 ))}
               </View>

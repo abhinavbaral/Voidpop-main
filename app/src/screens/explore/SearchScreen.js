@@ -13,6 +13,7 @@ import { useTheme } from "../../context/ThemeContext.js";
 import { openDetail, goBackOrHome } from "../../utils/nav";
 import { releaseLabel } from "@voidpop/shared/lib/format";
 import { originLabel } from "@voidpop/shared/features/kinds";
+import Cover from "../../components/ui/Cover.js";
 import { VoidmonEmpty, VoidmonLoading, VoidmonTrouble } from "../../components/brand/Voidmon.js";
 
 // what the empty box says, by the pill that is selected
@@ -144,11 +145,7 @@ export default function SearchScreen({ navigation, route }) {
             style={styles.row}
             onPress={() => openResult(item)}
           >
-            {item.image ? (
-              <Image source={{ uri: item.image }} style={styles.thumb} />
-            ) : (
-              <View style={[styles.thumb, { backgroundColor: C.card }]} />
-            )}
+            <Cover item={item} small style={styles.thumb} />
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
               <CreatorText item={item} style={styles.rowCreator} />

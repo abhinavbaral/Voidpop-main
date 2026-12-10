@@ -4,13 +4,13 @@
 //                    Genre · release date
 // Anime that are airing get an "Ep 7 · 2d 4h" countdown badge on the poster.
 
-import { useState } from "react";
-import { Pressable, Image, Text, View, StyleSheet, Platform } from "react-native";
+import { Pressable, Text, View, StyleSheet, Platform } from "react-native";
 import { useTheme } from "../../context/ThemeContext.js";
 import { releaseLabel, formatCountdown } from "@voidpop/shared/lib/format";
 import { useSettings } from "@voidpop/shared/backend/SettingsContext";
 import { totalFor, unitFor, behindBy, maxProgress, doneLabel } from "@voidpop/shared/backend/store";
 import Icon from "./Icon.js";
+import Cover from "./Cover.js";
 
 // `columns`: when used in a grid, each cell gets an exact 1/columns width so an
 // incomplete last row doesn't stretch its cards.
@@ -40,11 +40,9 @@ function CardInner({ item, entry, onPlus, onPress, onLongPress, selecting, selec
   const creator = item.creator;
   const { settings } = useSettings();
   // Explore has 15+ rows of posters. Android decodes each picture at full size,
-  // and with too many on screen some fail to load and stay blank. So: decode at
-  // the poster's size (resizeMethod), and if the big cover still fails, use
-  // AniList's smaller one, then "No image".
-  const [failed, setFailed] = useState(0);
-  const src = failed === 0 ? item.image : failed === 1 ? item.imageSmall : null;
+  // and with too many on screen some fail to load. So: decode at the poster's size
+  // (resizeMethod), and Cover tries the smaller copy, AniList's current cover,
+  // MyAnimeList's, and at the very least draws one: never blank.
   const next = settings.posterBadges ? item.nextEpisode : null;
   return (
     <Pressable
@@ -60,15 +58,7 @@ function CardInner({ item, entry, onPlus, onPress, onLongPress, selecting, selec
       ]}
     >
       <View>
-        {src ? (
-          <Image source={{ uri: src }} style={styles.poster} resizeMethod="resize"
-            onError={() => setFailed((n) => (n === 0 && item.imageSmall && item.imageSmall !== item.image ? 1 : 2))} />
-        ) : (
-          // no cover yet: a coloured title tile if the title has a colour, else "No image"
-          <View style={[styles.poster, styles.noImg, item.color && { backgroundColor: item.color, padding: 10, alignItems: "flex-start", justifyContent: "flex-end" }]}>
-            {item.color ? <Text style={{ color: "#fff", fontSize: 15, fontWeight: "900", lineHeight: 18 }} numberOfLines={4}>{item.title}</Text> : <Text style={{ color: C.faint, fontSize: 12 }}>No image</Text>}
-          </View>
-        )}
+        <Cover item={item} style={styles.poster} resizeMethod="resize" />
         {!!item.awardYear && <View style={styles.award}><Icon name="trophy" size={11} color="#1a1205" strokeWidth={2.4} /><Text style={styles.awardText}>{item.awardYear}</Text></View>}
         {selecting && (
           <View style={[styles.tick, selected && { backgroundColor: C.purple, borderColor: C.purple }]}>

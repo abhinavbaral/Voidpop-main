@@ -12,7 +12,8 @@ export const PLAYLIST_SORTS = [
 const keyOf = (e) => `${e.item.segment}:${e.item.id}`;
 
 // statuses: [{ key, label }] for this kind (statusesFor); entries: library entries of ONE kind.
-// → [{ id, ref (the status key), name, owner, count, cover (ONE cover url, or null), touched }]
+// → [{ id, ref (the status key), name, owner, count, cover (ONE cover url, or null), coverItem (that show, so its
+//   cover can fall back like every other: AniList's current one, MyAnimeList's, a drawn one), touched }]
 export function buildPlaylists(entries, statuses, sort = "recents") {
   const cover = (e) => e.item.imageSmall || e.item.image;
   const recent = (a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || "");
@@ -22,6 +23,7 @@ export function buildPlaylists(entries, statuses, sort = "recents") {
       return {
         id: `status:${s.key}`, ref: s.key, name: s.label, owner: "VoidPop", count: sorted.length,
         cover: sorted.map(cover).find(Boolean) || null, // one show: the one you touched last
+        coverItem: (sorted.find((e) => cover(e)) || sorted[0])?.item || null,
         touched: sorted[0]?.updatedAt || "",
       };
     })

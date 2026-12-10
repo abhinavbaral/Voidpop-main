@@ -5,7 +5,8 @@
 // that screen on top. Going back lands on the popup exactly as you left it: same section, same place in the list.
 
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, Pressable, TouchableOpacity, ScrollView, Image, BackHandler, StyleSheet } from "react-native";
+import { View, Text, Pressable, TouchableOpacity, ScrollView, BackHandler, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { useAuth } from "@voidpop/shared/backend/AuthContext";
 import {
   getLibrary, youreWatching, setProgress, setStatus, addReview, totalFor, getExcited, toggleExcited,
@@ -80,9 +81,8 @@ export default function OtherPopup({ visible, onClose, navigation, initial = nul
   );
 }
 
-const Poster = ({ item, C }) => (item.image
-  ? <Image source={{ uri: item.image }} style={{ width: 38, height: 54, borderRadius: 6 }} />
-  : <View style={{ width: 38, height: 54, borderRadius: 6, backgroundColor: C.border }} />);
+// never blank: the picture, AniList's current one, MyAnimeList's, or one drawn from the title
+const Poster = ({ item }) => <Cover item={item} small style={{ width: 38, height: 54, borderRadius: 6 }} />;
 
 // Finished shows you're watching again or catching up on: Rewatching, or
 // Watching once its two weeks on Schedule are over. +1 for each episode; the

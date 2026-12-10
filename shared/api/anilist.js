@@ -963,6 +963,22 @@ export async function fetchKinds(ids) {
   return out;
 }
 
+// The CURRENT cover of titles whose saved picture is missing or doesn't load (AniList replaces covers, and an old
+// link can stop working). 50 titles a request, anime and manga mixed; also says each one's MAL id (covers.js
+// asks MyAnimeList with it when AniList has no picture). → { "anime:1": { image, imageSmall, idMal } }
+export async function fetchCovers(ids) {
+  const out = {};
+  const query = `query ($ids: [Int]) { Page(page: 1, perPage: 50) { media(id_in: $ids) { id type idMal coverImage { extraLarge large medium } } } }`;
+  for (let i = 0; i < ids.length; i += 50) {
+    const data = await gql(query, { ids: ids.slice(i, i + 50).map(Number) });
+    (data.Page?.media || []).forEach((m) => {
+      const c = m.coverImage || {};
+      out[`${m.type === "ANIME" ? "anime" : "manga"}:${m.id}`] = { image: c.extraLarge || c.large || c.medium || null, imageSmall: c.large || c.medium || null, idMal: m.idMal || null };
+    });
+  }
+  return out;
+}
+
 // Episodes that have ALREADY aired for specific anime in the last `days` days,
 // newest first (History page: what dropped for the shows you follow).
 export async function fetchRecentEpisodes(ids, days = 14) {

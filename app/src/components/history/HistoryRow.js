@@ -2,6 +2,7 @@
 // bottom, the title and a few grey lines, a ⋮ button, and swipe left to reveal a trash can.
 import { useRef } from "react";
 import { View, Text, Image, Pressable, Animated, PanResponder, StyleSheet, useWindowDimensions } from "react-native";
+import Cover from "../ui/Cover.js";
 import Svg, { Path, Polyline } from "react-native-svg";
 import { kindOf } from "@voidpop/shared/backend/store";
 import { KIND_LABEL } from "@voidpop/shared/features/entryLine";
@@ -50,7 +51,10 @@ export default function HistoryRow({ x, lines, badge, onOpen, onMenu, onRemove }
         <Pressable onPress={() => (open.current ? slide(0) : onOpen())} style={styles.main} accessibilityRole="button"
           accessibilityLabel={`${x.item.title}. ${lines.join(". ")}`} accessibilityHint="Swipe left or use the menu to remove from history">
           <View style={{ width: thumbW, height: thumbH, borderRadius: 10, overflow: "hidden", backgroundColor: x.item.color || C.border }}>
-            {src ? <Image source={{ uri: src }} style={{ width: thumbW, height: thumbH }} resizeMode="cover" resizeMethod="resize" /> : null}
+            {/* the wide banner when the title has one, else its cover (never blank) */}
+            {x.item.banner
+              ? <Image source={{ uri: src }} style={{ width: thumbW, height: thumbH }} resizeMode="cover" resizeMethod="resize" />
+              : <Cover item={x.item} small style={{ width: thumbW, height: thumbH }} resizeMethod="resize" />}
             <View style={styles.badge}><Text style={styles.badgeText}>{badge}</Text></View>
             <View style={styles.track}><View style={[styles.fill, { width: `${Math.round((x.fraction || 0) * 100)}%` }]} /></View>
           </View>

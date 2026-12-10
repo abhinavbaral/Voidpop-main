@@ -3,10 +3,13 @@
 import { View, Text, Image, Pressable, StyleSheet } from "react-native";
 import { useTheme } from "../../context/ThemeContext.js";
 import Icon from "../ui/Icon.js";
+import Cover from "../ui/Cover.js";
 
-export function PlaylistCover({ cover, size = 64, kind = "anime", radius = 6 }) {
+export function PlaylistCover({ cover, item, size = 64, kind = "anime", radius = 6 }) {
   const { C } = useTheme();
   const box = { width: size, height: size, borderRadius: radius, overflow: "hidden", backgroundColor: C.card };
+  // the show it stands for: its cover never stays blank (Cover)
+  if (item) return <View style={box}><Cover item={item} small style={{ width: size, height: size }} resizeMethod="resize" /></View>;
   if (cover) return <View style={box}><Image source={{ uri: cover }} style={{ width: size, height: size }} resizeMode="cover" resizeMethod="resize" /></View>;
   return (
     <View style={[box, { alignItems: "center", justifyContent: "center" }]}>
@@ -23,7 +26,7 @@ export default function PlaylistItem({ playlist: p, kind, grid = false, width, o
   if (grid) {
     return (
       <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [{ width }, pressed && { opacity: 0.8 }]}>
-        <PlaylistCover cover={p.cover} size={width} kind={kind} />
+        <PlaylistCover cover={p.cover} item={p.coverItem} size={width} kind={kind} />
         <Text style={[styles.name, { marginTop: 8 }]} numberOfLines={1}>{p.name}</Text>
         <Text style={styles.sub} numberOfLines={1}>{sub}</Text>
       </Pressable>
@@ -31,7 +34,7 @@ export default function PlaylistItem({ playlist: p, kind, grid = false, width, o
   }
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}>
-      <PlaylistCover cover={p.cover} size={64} kind={kind} />
+      <PlaylistCover cover={p.cover} item={p.coverItem} size={64} kind={kind} />
       <View style={{ flex: 1 }}>
         <Text style={styles.name} numberOfLines={1}>{p.name}</Text>
         <Text style={styles.sub} numberOfLines={1}>{sub}</Text>

@@ -18,6 +18,8 @@
     "lint": "eslint --no-error-on-unmatched-pattern app/App.js app/index.js app/src shared web/src server/src",
     "test": "npm test -w shared && npm test --prefix server",
     "check:app": "cd app && npx expo export --platform android --output-dir ../.check-bundle && cd .. && rm -rf .check-bundle",
+    "build:apk": "cd app && npx --yes eas-cli@latest build --platform android --profile preview",
+    "build:aab": "cd app && npx --yes eas-cli@latest build --platform android --profile production",
     "check": "npm run lint && npm test"
   },
   "devDependencies": {

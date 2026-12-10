@@ -6,7 +6,8 @@
 // Every layout keeps the badge with how many episodes (chapters) are out that
 // you haven't watched, the Delayed tag, and when the next episode airs
 // ("Ep 6 · Sat 4 Oct, 9:30 PM"; on covers the short "Ep 6 · 2d 4h").
-import { Pressable, Image, Text, View, StyleSheet } from "react-native";
+import { Pressable, Text, View, StyleSheet } from "react-native";
+import Cover from "../ui/Cover.js";
 import { leftToWatch, totalFor } from "@voidpop/shared/backend/store";
 import { dayLabel, airTime, formatCountdown } from "@voidpop/shared/lib/format";
 import { useSettings } from "@voidpop/shared/backend/SettingsContext";
@@ -49,7 +50,7 @@ export default function LibraryCard({ entry, columns, layout = "compact", onPres
       <Pressable {...press}
         style={({ pressed }) => [styles.row, { backgroundColor: C.card, borderColor: selected ? C.purple : C.border }, selected && { borderWidth: 2 }, pressed && { opacity: 0.85 }]}>
         <View style={styles.rowCover}>
-          {item.image ? <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} /> : null}
+          <Cover item={item} small style={StyleSheet.absoluteFill} resizeMethod="resize" />
         </View>
         <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
           <Text style={{ color: C.text, fontWeight: "800", fontSize: 15 }} numberOfLines={2}>{item.title}</Text>
@@ -71,7 +72,7 @@ export default function LibraryCard({ entry, columns, layout = "compact", onPres
   const cover = (
     <Pressable {...press}
       style={({ pressed }) => [styles.card, { backgroundColor: C.card }, selected && { borderColor: C.purple, borderWidth: 3 }, pressed && { opacity: 0.85 }]}>
-      {item.image ? <Image source={{ uri: item.image }} style={StyleSheet.absoluteFill} /> : null}
+      <Cover item={item} style={StyleSheet.absoluteFill} resizeMethod="resize" />
       {layout === "compact" && <View style={styles.shade} />}
       {badges}
       {nextShort && layout !== "comfortable" && (

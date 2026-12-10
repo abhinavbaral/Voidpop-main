@@ -7,6 +7,7 @@ import {
   ScrollView, View, Text, TextInput, Image, TouchableOpacity,
   FlatList, StyleSheet, Modal, Pressable, ActivityIndicator, Share,
 } from "react-native";
+import Cover from "../../components/ui/Cover.js";
 import { SafeAreaView } from "react-native-safe-area-context";
 import TrailerPlayer from "../../components/title/TrailerPlayer";
 import WhereToWatch from "../../components/title/WhereToWatch";
@@ -329,7 +330,7 @@ function DetailBody({ item, navigation }) {
           <View style={{ flexDirection: "row", gap: wide ? 28 : 14 }}>
             <TouchableOpacity onPress={() => setZoom(true)}>
               {item.image ? (
-                <Image source={{ uri: item.image }} style={[styles.poster, wide && styles.posterWide]} />
+                <Cover item={item} style={[styles.poster, wide && styles.posterWide]} />
               ) : (
                 <View style={[styles.poster, wide && styles.posterWide, styles.noImg]}>
                   <Text style={{ color: C.faint }}>No image</Text>
@@ -453,7 +454,7 @@ function DetailBody({ item, navigation }) {
       <Modal visible={zoom} transparent animationType="fade">
         <Pressable style={styles.zoomBackdrop} onPress={() => setZoom(false)}>
           {item.image && (
-            <Image source={{ uri: item.image }} style={styles.zoomImg} resizeMode="contain" />
+            <Cover item={item} style={styles.zoomImg} resizeMode="contain" />
           )}
         </Pressable>
       </Modal>
